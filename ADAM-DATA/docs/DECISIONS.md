@@ -1,6 +1,6 @@
 # Decisions
 
-The 30 decisions that shaped the final product, one line each with the reason. IDs match the full logs (D = model,
+The decisions that shaped the final product, one line each with the reason. IDs match the full logs (D = model,
 M = map), so an ID cited in the code or docs that isn't here is in the full logs listed at the end.
 
 ## Doom score and model
@@ -15,8 +15,16 @@ M = map), so an ID cited in the code or docs that isn't here is in the full logs
 | D61, D63 | Features chosen by concept, not by correlation with the outcome; near-duplicates (MLB Pythagorean %) dropped | Avoids fitting noise in small samples |
 | D64 | Walk-forward backtest: season T predicted by a model trained only on seasons ≤ T−3 | Matches what was knowable at the time (labels lag three seasons) |
 | D72 | Model differences judged by a moving-block bootstrap over test seasons (blocks of 3) | Seasons are correlated; plain resampling would overstate certainty |
-| D76 | The simplest model within noise of the best: **MLB = standings only (B1), NHL = elastic net on 13 features** | Extra features must earn their place out of sample |
+| ~~D76~~ | Superseded by D109. Was: simplest model within noise of the best (MLB = standings only, NHL = elastic net on 13 features) | |
 | D86 | Six pre-registered MLB features did not beat standings beyond noise; BaseRuns margin is future work | Pre-registration keeps the MLB search honest |
+| D109 | **One model for every league:** an elastic net on the same concept list, each concept measured by one portable definition (`docs/archive/CONCEPT_MODEL.md`); no per-league model selection; B1 and the old models are diagnostics only | Every doom score must mean the same thing and be explained the same way across leagues; a concept with little effect stays in and is shown as "checked, barely moves doom" |
+| D110 | Concept measures use the WNBA/PWHL definitions and column names where they exist (playing-time-weighted age, share under 25, top-3 of top-10 production, share of playing time from returning players, first-round picks) | Teammates' leagues merge column for column |
+| D111 | "Underlying strength" is the one league-specific slot: MLB BaseRuns run margin, NHL Corsi % | Each league's best record-free quality measure; the main reason MLB doom departs from standing |
+| D112 | The MLB concept model (pre-registered 2026-12-03) is not shipped; MLB second-half margin is context only | MLB-only definitions (value-weighted, debut-based, game logs) cannot be copied by other leagues |
+| D113 | No missing-data indicator for front-office gaps (Reds, Marlins) | The indicator had become a team identity flag (+10.7 on Reds 2023) |
+| D114 | Published score = Ben's scale: `100 x Phi(z)` of the forecast within league-season, 1-100, 50 = league average; same eight pillars in SD units | All leagues share one layout and one reading |
+| D115 | Two pillar views published: `stand_` (Ben's: where the team stands, fixed directions) and `drive_` (what moved the score; sums to z) | "Why is the score high" and "how does the team compare" are different questions; the merge meeting picks the display |
+| D116 | Both horizons published for MLB/NHL: 3-season (main model) and next season (horizon-1 model, with its own drivers) | Ben forecasts one season; the group picks without recalculating (`docs/MERGE_DECISIONS.md`) |
 | D54, D79 | NHL expected goals not used (the provider's xG model saw future seasons); Corsi used instead | Soft leakage would inflate backtest results |
 | D80, D88 | 80% intervals by split conformal from earlier seasons' walk-forward errors; 3-year paths from per-horizon models, shifted to average to the headline doom | Honest coverage (82% MLB, 85% NHL); paths consistent with the score |
 | D99, D100 | `p_doom75` = chance doom ends ≥ 75; bands Low < 10%, Moderate 10–30%, High 30–50%, Very high ≥ 50% | A plain-language risk level next to a wide interval |

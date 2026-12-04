@@ -143,9 +143,9 @@
   root.innerHTML = `
   <div class="dm-demo-banner" id="dm-demo" role="status"${DEMO.length ? '' : ' hidden'}>DEMO DATA: ${esc(listWords(DEMO))} scores are fake</div>
   <header class="dm-head"><h1>Doom Dashboard</h1>
-    <p>How doomed is your part of the country, and your team? Doom predicts how bad a franchise will be over its next three
-    seasons, from 0 (top of the league) to 100 (bottom). The map blends nearby ${LEAGUES.length > 1 ? LEAGUES.slice(0, -1).join(', ') + ' and ' + LEAGUES[LEAGUES.length - 1] : LEAGUES.join('')} teams; the scatter
-    puts this season's standing against the projected one. Select a team in either view to see it in both.</p></header>
+    <p>How doomed is your part of the country, and your team? The doom score (1–100) rates a franchise's outlook for its next three
+    seasons against the rest of its league: 50 = league average, higher = more doomed. The map blends nearby ${LEAGUES.length > 1 ? LEAGUES.slice(0, -1).join(', ') + ' and ' + LEAGUES[LEAGUES.length - 1] : LEAGUES.join('')} teams; the scatter
+    puts this season's standing against the doom score (1–100, 50 = league average). Select a team in either view to see it in both.</p></header>
   <div class="dm-controls" role="toolbar" aria-label="Dashboard controls">
     <span class="dm-searchbox"><label class="sr-only" for="dm-search">Search teams, cities and regions</label>
       <input id="dm-search" type="search" placeholder="Search team, city or region" autocomplete="off" role="combobox"
@@ -856,11 +856,11 @@
     if (state.view === 'map') return;
     const x = sxs(), y = sys(), act = isActual();
     const scL = scatterLeagues(), noSt = shownLeagues().filter(l => !has(l, 'standing'));
-    $('#dm-sc-title').innerHTML = `This season vs. the next three <span class="k">(${act ? 'actual' : 'projected'} standing; ${esc(scL.map(l => l + ' ' + seasonLabel(l, state.season)).join(' · '))})</span>`;
+    $('#dm-sc-title').innerHTML = `This season vs. the next three <span class="k">(${act ? 'actual' : 'predicted'} doom score; ${esc(scL.map(l => l + ' ' + seasonLabel(l, state.season)).join(' · '))})</span>`;
     $('#dm-sc-key').innerHTML = LEAGUES.filter(l => scL.includes(l)).map(l =>
       `<span><svg width="14" height="14" aria-hidden="true"><path transform="translate(7,7)" d="${d3.symbol(SYM.get(l), 70)()}" fill="var(--muted)"/></svg>${esc(l)}</span>`).join('') +
       `<span class="k">Color = ${modeWord()} doom</span>` + (noSt.length ? `<span class="k">Not shown: ${esc(noSt.join(', '))} (no standing in the scores)</span>` : '');
-    sc.svg.attr('aria-label', `Scatter of ${view.all.length} teams: this season's standing against the ${act ? 'actual' : 'projected'} standing over the next three seasons`);
+    sc.svg.attr('aria-label', `Scatter of ${view.all.length} teams: this season's standing against the ${act ? 'actual' : 'predicted'} doom score for the next three seasons`);
     const g = sc.gGrid; g.selectAll('*').remove();
     g.append('rect').attr('x', x(50)).attr('y', y(100)).attr('width', x(100) - x(50)).attr('height', y(50) - y(100)).attr('class', 'quadbg');
     g.append('rect').attr('x', x(0)).attr('y', y(50)).attr('width', x(50) - x(0)).attr('height', y(0) - y(50)).attr('class', 'quadbg');
@@ -872,7 +872,7 @@
       g.append('text').attr('x', x(lx)).attr('y', y(ly) + (ly > 50 ? 12 : -4)).attr('text-anchor', a).attr('class', 'quadlbl').text(t);
     g.append('text').attr('x', (x(0) + x(100)) / 2).attr('y', sc.H - 8).attr('text-anchor', 'middle').attr('class', 'axlbl').text('Standing this season (league percentile) →');
     g.append('text').attr('transform', `translate(14,${(y(0) + y(100)) / 2}) rotate(-90)`).attr('text-anchor', 'middle').attr('class', 'axlbl')
-      .text(act ? 'Actual standing, next 3 seasons (100 − actual doom) →' : 'Projected standing, next 3 seasons (100 − doom) →');
+      .text(act ? 'Better outlook ↑ (100 − actual doom score; 50 = league average)' : 'Better outlook ↑ (100 − doom score; 50 = league average)');
     const pts = view.all.filter(t => hasVal(t) && t.wpp != null);
     sc.gPts.selectAll('path.pt').data(pts, d => d.league + d.franchise_id).join('path').attr('class', 'pt')
       .attr('d', d => d3.symbol(SYM.get(d.league), 95)())

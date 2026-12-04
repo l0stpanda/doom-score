@@ -1,16 +1,17 @@
-"""Rebuild the dashboard from the slim table: models → exports → comparables → logos → scatter page.
+"""Full rebuild: refit both leagues, then every output (models -> comparables -> logos -> scripts/make_outputs.py).
 
-    python scripts/build_dashboard.py           # ~3 min
+    python scripts/build_dashboard.py           # ~6 min (refit ~5, outputs ~1)
     python scripts/build_dashboard.py --clean   # delete dashboard/data/ and the built page first
 
-Input: data/mlb_nhl_model_slim.csv only (plus a one-time logo download, cached in dashboard/assets/logos/).
+Input: data/mlb_nhl_model_slim.csv and data/concept_measures.csv (plus a one-time logo download, cached in
+dashboard/assets/logos/). Only the model or data changed? This. Only wording, scale or pages? scripts/make_outputs.py.
 Output: dashboard/data/*.csv and dashboard/doom_scatter.html (git-ignored: it embeds team logos).
 Rebuilding the slim table itself from raw sources needs the full pipeline: git checkout adam-full-pipeline.
 """
 import argparse, glob, os, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))     # ADAM-DATA
-STEPS = ["src/export_dashboard.py", "src/build_comparables.py", "dashboard/fetch_logos.py", "dashboard/build_scatter.py"]
+STEPS = ["src/export_dashboard.py", "src/build_comparables.py", "dashboard/fetch_logos.py", "scripts/make_outputs.py"]
 
 
 def main():

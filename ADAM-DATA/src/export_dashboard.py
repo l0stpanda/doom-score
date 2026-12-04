@@ -1,10 +1,13 @@
 """Dashboard exports (dashboard/data/) from the slim table: fits the chosen models per league walk-forward
 (backtest seasons) and on all earlier labelled seasons (live seasons), then writes predictions, intervals,
-p_doom75 bands, 3-year paths, drivers, team profile and team meta. MLB = B1 (standing only), NHL = elastic net.
+p_doom75 bands, 3-year paths, drivers, team profile and team meta. Every league uses the same model: an elastic net
+on the shared concept list (docs/MODEL.md).
 Key decisions: docs/DECISIONS.md.
 
-Run: python src/export_dashboard.py   (or scripts/build_dashboard.py)"""
-import os, sys, time, warnings
+Run: python src/export_dashboard.py              refit both leagues (~15-20 min with all cores)
+     python src/export_dashboard.py --league MLB refit one league, keep the other league's saved rows
+Then python scripts/make_outputs.py (seconds) for the standardized scores, map scores, scatter and map."""
+import argparse, os, sys, time, warnings
 import numpy as np
 import pandas as pd
 from sklearn.exceptions import ConvergenceWarning
@@ -15,14 +18,12 @@ from pipeline import make_en, make_ols, make_l1, make_logit_plain
 
 ROOT = bt.ROOT
 OUT = os.path.join(ROOT, "dashboard", "data")
-CHOSEN = {"MLB": "B1 OLS pct", "NHL": "Elastic net"}   # model choice (D76, D86)
+CHOSEN = {"MLB": "Elastic net", "NHL": "Elastic net"}   # one model for every league (docs/MODEL.md)
 HORIZONS = ["y_pct_t1", "y_pct_t2", "y_pct_t3"]
 LIVE = {"MLB": [2024, 2025, 2026], "NHL": [2023, 2024, 2025]}
 CONF_LEVEL, CONF_MIN_CAL = 0.80, 2
 BANDS = [(0.50, "Very high"), (0.30, "High"), (0.10, "Moderate"), (-np.inf, "Low")]  # on p_doom75 (D100)
 NO_BAND = "Not available"
-MLB_NOTE = ("MLB score uses current standing only: in backtests no other MLB feature beat it beyond noise "
-            "(M1, M1b). Other numbers in the team profile are context, not drivers.")
 
 # feature -> (phrase when above the training mean, phrase when below)  (D94)
 PLAIN = {
@@ -38,37 +39,49 @@ PLAIN = {
     "gm_tenure_lpct": ("Long-tenured GM", "Recently hired GM"),
     "coach_tenure_lpct": ("Long-tenured coach", "Recently hired coach"),
     "spending_lpct": ("High payroll", "Low payroll"),
+    # shared concept measures (docs/MODEL.md); strength_underlying_lpct is worded per league in plain()
+    "age_playtime_weighted_lpct": ("Older roster", "Younger roster"),
+    "age_share_playtime_under_25_lpct": ("Many players under 25", "Few players under 25"),
+    "conc_top3_of_top10_production_lpct": ("Production concentrated in a few stars", "Production spread across the roster"),
+    "cont_share_playtime_from_returning_lpct": ("Mostly the same players as last season", "Many new players since last season"),
+    "draft_n_round1_picks_lpct": ("More first-round picks than most", "Fewer first-round picks than most"),
+    "fin_payroll_vs_league_lpct": ("High payroll", "Low payroll"),
     "personnel_lead_vacant": ("GM job vacant", "GM in place"),
     "short_season": ("Shortened season", "Full-length season"),
     "seasons_of_history": ("Long franchise history", "Short franchise history (recent expansion)"),
 }
-PROFILE_NAME = {  # neutral names for team_profile_columns.csv
+PROFILE_NAME = {  # neutral names for team_profile_columns.csv: the shared concept columns (docs/MODEL.md)
     "win_pct_percentile": "Current standing",
     "win_pct_trailing_3_seasons_lpct": "Record over the last 3 seasons",
     "margin_per_game_lpct": "Scoring margin per game",
     "luck_lpct": "Luck (wins above what the scoring margin implies)",
-    "underlying_quality_lpct": "Underlying quality (MLB: Pythagorean win %; NHL: Corsi shot share)",
-    "roster_age_weighted_lpct": "Roster age (weighted by playing time)",
-    "star_concentration_lpct": "Reliance on the top 3 players",
-    "draft_capital_lpct": "Early draft picks (rounds 1-2)",
+    "strength_underlying_lpct": "Underlying strength (MLB: BaseRuns run margin; NHL: Corsi shot share)",
+    "age_playtime_weighted_lpct": "Roster age (weighted by playing time)",
+    "age_share_playtime_under_25_lpct": "Share of playing time from players under 25",
+    "conc_top3_of_top10_production_lpct": "Top 3 players' share of the top 10's production",
+    "cont_share_playtime_from_returning_lpct": "Share of playing time from returning players",
+    "draft_n_round1_picks_lpct": "First-round picks in this year's draft",
+    "fin_payroll_vs_league_lpct": "Payroll relative to the league (MLB only)",
     "gm_tenure_lpct": "GM tenure",
     "coach_tenure_lpct": "Manager / head coach tenure",
-    "spending_lpct": "Payroll relative to the league (MLB only)",
 }
-CONTEXT_PLAIN = {"baserun_margin_lpct": "Run margin expected from hits and walks (BaseRuns)",
-                 "second_half_margin_lpct": "Second-half run margin",
-                 "value_age_hitters_lpct": "Age of the most productive hitters"}
+CONTEXT_PLAIN = {"second_half_margin_lpct": "Second-half run margin (MLB only; context, not a model input)"}
 
 
 MISSING_NAME = {"gm_tenure_lpct": "GM tenure", "personnel_lead_vacant": "GM status",
-                "underlying_quality_lpct": "Corsi (not tracked before 2008)"}
+                "underlying_quality_lpct": "Corsi (not tracked before 2008)",
+                "strength_underlying_lpct": "Underlying numbers (NHL Corsi not tracked before 2008)",
+                "cont_share_playtime_from_returning_lpct": "Returning players (no earlier season in the data)"}
+STRENGTH = {"MLB": ("Strong underlying numbers (BaseRuns run margin)", "Weak underlying numbers (BaseRuns run margin)"),
+            "NHL": ("Strong underlying numbers (Corsi shot share)", "Weak underlying numbers (Corsi shot share)")}
 
 
-def plain(name, z):
+def plain(name, z, league=None):
     if name.endswith("__missing"):
         what = MISSING_NAME.get(name[:-9], name[:-9])
         return f"{what} unknown" if z > 0 else f"{what} known"
-    hi, lo = PLAIN[name]
+    hi, lo = STRENGTH.get(league, ("Strong underlying numbers", "Weak underlying numbers")) \
+        if name == "strength_underlying_lpct" else PLAIN[name]
     return hi if z > 0 else lo
 
 
@@ -97,10 +110,11 @@ def contributions(est, X):
 def run_league(df, league, feats, chosen):
     g = df[df.league == league].copy()
     tests = bt.test_seasons(df, league)
-    mk_doom, f_doom = (make_ols, ["win_pct_percentile"]) if chosen == "B1 OLS pct" else (make_en, feats)
-    mk_clf, f_clf = (make_logit_plain, ["win_pct_percentile"]) if chosen == "B1 OLS pct" else (make_l1, feats)
+    assert chosen == "Elastic net"
+    mk_doom, f_doom = make_en, feats
+    mk_clf, f_clf = make_l1, feats
     mk_hor, f_hor = mk_doom, f_doom
-    rows, drivers = [], []
+    rows, drivers, drivers1 = [], [], []
 
     def predict_block(T, pred_type):
         te = g[g[bt.SEASON] == T].reset_index(drop=True)
@@ -119,7 +133,14 @@ def run_league(df, league, feats, chosen):
             lim = T - k if pred_type == "backtest" else min(LIVE[league]) - 1
             trh = g[g[h].notna() & (g[bt.SEASON] <= min(lim, T - k))]
             assert trh[bt.SEASON].max() <= T - k
-            proj.append(fit(trh, f_hor, h, mk_hor, k).predict(te[f_hor]))
+            est_h = fit(trh, f_hor, h, mk_hor, k)
+            proj.append(est_h.predict(te[f_hor]))
+            if k == 1:   # next-season model's contributions, in doom points (doom = 100 - percentile), for the 1-season option
+                _, C1, Z1, n1 = contributions(est_h, te[f_hor])
+                for i in range(len(te)):
+                    for j, n in enumerate(n1):
+                        drivers1.append({"league": league, "season_start_year": T, "franchise_id": te.franchise_id[i],
+                                         "pred_type": pred_type, "feature": n, "z": Z1[i, j], "contribution": -C1[i, j]})
         out = te[bt.KEY + ["team", "wins", "losses", "ot_losses", "games", "win_pct", "win_pct_percentile"]].copy()
         out["doom_pred"], out["p_doomed"], out["pred_type"] = pred, p_doom, pred_type
         out["b1_pred"] = b1
@@ -141,7 +162,7 @@ def run_league(df, league, feats, chosen):
     for T in LIVE[league]:
         assert g[g[bt.SEASON] == T][bt.Y_REG].isna().all()
         predict_block(T, "live")
-    return pd.concat(rows, ignore_index=True), pd.DataFrame(drivers), tests
+    return pd.concat(rows, ignore_index=True), pd.DataFrame(drivers), tests, pd.DataFrame(drivers1)
 
 
 def conformal_q(bt_rows, T, level=CONF_LEVEL):
@@ -230,7 +251,7 @@ def brier(P):
 
 def driver_text(D, P):
     D = D.copy()
-    D["feature_label"] = [plain(f, z) for f, z in zip(D.feature, D.z)]
+    D["feature_label"] = [plain(f, z, lg) for f, z, lg in zip(D.feature, D.z, D.league)]
     D["text"] = [f"{l} ({c:+.1f})" for l, c in zip(D.feature_label, D.contribution)]
     up, down = {}, {}
     for key, g in D.groupby(["league", "season_start_year", "franchise_id"]):
@@ -241,7 +262,7 @@ def driver_text(D, P):
     for i in range(3):
         P[f"driver_up_{i + 1}"] = [up.get(k, [])[i] if len(up.get(k, [])) > i else "" for k in keys]
         P[f"driver_down_{i + 1}"] = [down.get(k, [])[i] if len(down.get(k, [])) > i else "" for k in keys]
-    P["driver_note"] = np.where(P.league == "MLB", MLB_NOTE, "")
+    P["driver_note"] = ""
     return D, P
 
 
@@ -254,20 +275,20 @@ def team_meta(df):
 
 
 def team_profile(df):
-    prof_cols = list(PLAIN)[:11]                       # standing, trajectory and the nine concept percentiles
+    prof_cols = list(PROFILE_NAME)                     # the shared concept percentiles
     p = df[bt.KEY + ["team"] + prof_cols + list(CONTEXT_PLAIN)].copy()   # MLB context columns: NaN for NHL
     p["profile_role"] = "context"
     dic = [{"column": c, "plain_name": PROFILE_NAME[c],
             "scale": "within-league-season percentile, 0 = lowest, 100 = highest",
-            "used_by_model": {"MLB": "yes" if c == "win_pct_percentile" else "no",
-                              "NHL": "n/a (no NHL spending data)" if c == "spending_lpct" else "yes"}}
+            "used_by_model": {"MLB": "yes",
+                              "NHL": "n/a (no NHL payroll data)" if c == "fin_payroll_vs_league_lpct" else "yes"}}
            for c in prof_cols]
     dic = [dict(d, used_by_mlb_model=d["used_by_model"]["MLB"], used_by_nhl_model=d["used_by_model"]["NHL"])
            for d in dic]
     dic += [{"column": c, "plain_name": n, "scale": "within-league-season percentile (MLB only)",
              "used_by_mlb_model": "no", "used_by_nhl_model": "n/a"} for c, n in CONTEXT_PLAIN.items()]
     dic = pd.DataFrame(dic).drop(columns="used_by_model")
-    dic["note"] = "Context only; drivers come from doom_drivers_long.csv"
+    dic["note"] = "Profile values; each model input's contribution is in doom_drivers_long.csv"
     return p, dic
 
 
@@ -276,32 +297,48 @@ def main():
     warnings.filterwarnings("ignore", category=ConvergenceWarning)
     warnings.filterwarnings("ignore", message=".*does not have valid feature names.*")
     os.makedirs(OUT, exist_ok=True)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--league", choices=["MLB", "NHL"], help="refit only this league; keep the other league's saved rows")
+    a = ap.parse_args()
     df = bt.load()
-    Ps, Ds = [], []
-    for lg in ("MLB", "NHL"):
+    Ps, Ds, D1s = [], [], []
+    keep_P = keep_D = keep_D1 = None
+    f1 = os.path.join(OUT, "doom_drivers_1yr_long.csv")
+    if a.league:
+        oldP = pd.read_csv(os.path.join(OUT, "doom_predictions.csv"))
+        oldD = pd.read_csv(os.path.join(OUT, "doom_drivers_long.csv"))
+        keep_P, keep_D = oldP[oldP.league != a.league], oldD[oldD.league != a.league]
+        if os.path.exists(f1):
+            keep_D1 = pd.read_csv(f1).query("league != @a.league")
+    for lg in ([a.league] if a.league else ("MLB", "NHL")):
         feats, _ = bt.league_features(df, lg)
-        P, D, _ = run_league(df, lg, feats, CHOSEN[lg])
-        Ps.append(P); Ds.append(D)
+        P, D, _, D1 = run_league(df, lg, feats, CHOSEN[lg])
+        Ps.append(P); Ds.append(D); D1s.append(D1)
         print(f"{lg}: {time.time() - t0:.0f}s", flush=True)
     P = finish(pd.concat(Ps, ignore_index=True))
     D, P = driver_text(pd.concat(Ds, ignore_index=True), P)
+    if keep_P is not None:                                    # the league not refitted keeps its saved rows
+        P = pd.concat([P, keep_P], ignore_index=True)
+        D = pd.concat([D, keep_D], ignore_index=True)
 
     cols = (["league", "season_start_year", "franchise_id", "team", "wins", "losses", "ot_losses", "games",
              "win_pct", "win_pct_percentile", "doom_pred", "doom_lo80", "doom_hi80", "interval_available", "p_doom75",
              "doom_band", "p_doomed", "b1_pred", "doom_vs_standing",
-             "proj_pct_t1", "proj_pct_t2", "proj_pct_t3", "path_clipped", "pred_type", "actual_doom",
+             "proj_pct_t1", "proj_pct_t2", "proj_pct_t3", "raw_proj_pct_t1", "path_clipped", "pred_type", "actual_doom",
              "actual_pct_t1", "actual_pct_t2", "actual_pct_t3"]
             + [f"driver_up_{i}" for i in (1, 2, 3)] + [f"driver_down_{i}" for i in (1, 2, 3)] + ["driver_note"])
     P = P.sort_values(["league", "season_start_year", "doom_pred"], ascending=[True, True, False])
     P[cols].to_csv(os.path.join(OUT, "doom_predictions.csv"), index=False, lineterminator="\n")
     D[["league", "season_start_year", "franchise_id", "pred_type", "feature", "feature_label", "z",
        "contribution"]].to_csv(os.path.join(OUT, "doom_drivers_long.csv"), index=False, lineterminator="\n")
+    D1 = pd.concat(D1s + ([keep_D1] if keep_D1 is not None else []), ignore_index=True)
+    D1.to_csv(f1, index=False, lineterminator="\n")
     team_meta(df).to_csv(os.path.join(OUT, "team_meta.csv"), index=False, lineterminator="\n")
     prof, dic = team_profile(df)
     prof.to_csv(os.path.join(OUT, "team_profile.csv"), index=False, lineterminator="\n")
     dic.to_csv(os.path.join(OUT, "team_profile_columns.csv"), index=False, lineterminator="\n")
 
-    # summary for the console (format of reports/RESULTS.md section 4)
+    # summary for the console (format of docs/archive/RESULTS_2026-11_model_selection.md section 4)
     path_err = np.abs(100 - P[["proj_pct_t1", "proj_pct_t2", "proj_pct_t3"]].mean(axis=1) - P.doom_pred)
     print(f"rows {len(P)} (backtest {int((P.pred_type == 'backtest').sum())}, live {int((P.pred_type == 'live').sum())});"
           f" path max error (unclipped) {path_err[~P.path_clipped].max():.1e}; clipped {int(P.path_clipped.sum())};"

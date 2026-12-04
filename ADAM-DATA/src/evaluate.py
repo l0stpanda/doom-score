@@ -4,8 +4,8 @@
 
 Input: dashboard/data/doom_predictions.csv (written by scripts/build_dashboard.py). Uses the walk-forward backtest
 rows with a known outcome (MLB 2008-2023, NHL 2013-14 to 2022-23). For each league, the final model (`doom_pred`)
-and the standings-only baseline B1 (`b1_pred`; for MLB they are the same model):
-- spearman: rank correlation of predicted vs actual doom, mean over test seasons (as in reports/RESULTS.md);
+(the shared concept model, docs/MODEL.md) and the standings-only baseline B1 (`b1_pred`):
+- spearman: rank correlation of predicted vs actual doom, mean over test seasons (as in docs/MODEL.md);
 - mae: mean absolute error in doom points;
 - auc: area under the ROC curve for doom >= 75;
 - top5: of each season's 5 most-doomed predictions, how many finished doom >= 75 (mean over seasons);
@@ -21,7 +21,7 @@ from sklearn.metrics import roc_auc_score
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # ADAM-DATA
 PRED = os.path.join(ROOT, "dashboard", "data", "doom_predictions.csv")
 OUT = os.path.join(ROOT, "reports", "results_summary.csv")
-FINAL = {"MLB": "B1: current standings only", "NHL": "Elastic net (13 features)"}
+FINAL = {"MLB": "Concept model (elastic net, shared concepts)", "NHL": "Concept model (elastic net, shared concepts)"}
 
 
 def metrics(g, col):

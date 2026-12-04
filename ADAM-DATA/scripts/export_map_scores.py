@@ -2,7 +2,9 @@
 
     .venv/Scripts/python scripts/export_map_scores.py
 
-Reads dashboard/data/doom_predictions.csv (written by scripts/build_dashboard.py) and writes one file per league:
+Reads dashboard/data/doom_predictions.csv (standardized by scripts/make_outputs.py) and writes one file per league.
+The map shows the standardized doom score (Ben's layout: 100 x Phi(z) within league-season, 50 = league average), so
+doom_pred, doom_lo80/doom_hi80 and actual_doom carry doom_score, score_lo80/score_hi80 and actual_score. Files:
 map/inputs/scores/mlb_scores.csv and nhl_scores.csv. The map reads only those files. Columns a league never fills
 are left out of its file. Run it again whenever the predictions change, then rebuild the map.
 """
@@ -26,6 +28,9 @@ def record(r):
 
 def main():
     P = pd.read_csv(PRED)
+    assert "doom_score" in P.columns, "run scripts/make_outputs.py (it standardizes the scores first)"
+    P = P.drop(columns=["doom_pred", "doom_lo80", "doom_hi80", "actual_doom"]).rename(columns={
+        "doom_score": "doom_pred", "score_lo80": "doom_lo80", "score_hi80": "doom_hi80", "actual_score": "actual_doom"})
     P["record"] = P.apply(record, axis=1)
     P["band"] = P.doom_band.where(P.doom_band != "Not available")
     os.makedirs(OUT, exist_ok=True)

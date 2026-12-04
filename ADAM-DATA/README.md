@@ -1,56 +1,55 @@
-# Doom Score and Doom Map
+# ADAM-DATA: MLB and NHL doom scores, map and scatter
 
-**Doom** for a team-season = 100 minus the team's average league standing (percentile) over its **next three
-seasons**: 0 = top of the league all three years, 100 = bottom. We predict it at the end of each season and show it
-on the **Doom Map**: a map of the US and southern Canada coloured by how doomed nearby teams are, linked to a scatter
-of each team's standing now against its projected standing, and a panel per team.
+**Doom score** (1-100): how a team's outlook compares with the rest of its league. 50 = league average, higher = more
+doomed. MLB and NHL are scored here; WNBA and PWHL by Ben (`BEN-MODELS/`), on the same scale and pillars. Both a
+3-season and a next-season version are published until the group picks one (`docs/MERGE_DECISIONS.md`).
 
-- **Models** (out-of-sample, `reports/RESULTS.md`): MLB = current standings only (rank correlation 0.41 with actual
-  doom); NHL = elastic net on 13 features (0.61). Wide uncertainty: doom is a rough ranking, not a forecast.
-- **Leagues:** MLB and NHL have real scores. NBA and NFL have a team registry and can be tried with clearly labelled
-  **fake** demo scores until real ones arrive.
+## Start here
 
-Run `python map/demo.py` to try it locally.
+| You want to… | Read |
+|---|---|
+| Build the frontend | `docs/FRONTEND_DATA.md` (files, columns, design notes), then `exports/doom_scores_all_leagues.csv` |
+| Brief a design agent | `docs/DESIGN_AGENT_BRIEF.md` (paste with FRONTEND_DATA.md and the build plan) |
+| Decide things with Ben | `docs/MERGE_DECISIONS.md` (every option precomputed) |
+| Merge branches, connect Ben's site, onboard Leo | `docs/INTEGRATION.md` |
+| Understand how the score was made, and its diagnostics | `docs/MODEL.md` |
+| Check the frontend build plan against the code | `docs/PLAN_REVIEW.md` |
+| Why a choice was made | `docs/DECISIONS.md` (D-numbers) |
+| Add another league's scores to the map | `docs/SCORES_FORMAT.md`, `docs/ADD_A_LEAGUE.md`, `docs/DEMO_GUIDE.md` |
 
-## Run it locally
+## Commands (from `ADAM-DATA/`)
 
-From `ADAM-DATA/`, with Python 3.13 and Node 18+ (on macOS/Linux use `.venv/bin/` instead of `.venv/Scripts/`):
-
-```
-python -m venv .venv
-.venv/Scripts/pip install -r requirements.txt -r map/requirements.txt
-cd map && npm ci && cd ..
-.venv/Scripts/python map/build_map.py --fetch-logos     # ~1 min; downloads team logos once (git-ignored)
-```
-
-Open `dashboard/index.html` in a browser (no server needed).
-
-**Try four leagues (demo):** `.venv/Scripts/python map/demo.py` adds fake NBA/NFL scores, rebuilds and opens the page;
-`.venv/Scripts/python map/demo.py --off` removes them and checks every file is back as it was. Things to try, with what
-should happen at each step: `docs/DEMO_GUIDE.md`. Demo data is labelled on the page and can't be committed.
-
-## Add a league's scores
-
-Send or drop in one CSV per league (`league, season_start_year, franchise_id, doom_pred` required; more optional),
-then:
+Setup once: `python -m venv .venv`, `.venv/Scripts/pip install -r requirements.txt -r map/requirements.txt`,
+`cd map && npm ci` (macOS/Linux: `.venv/bin/`).
 
 ```
-.venv/Scripts/python map/add_scores.py path/to/nba_scores.csv
+.venv/Scripts/python scripts/make_outputs.py            # ~1 min: scores, exports, figures, scatter, map (no refit)
+.venv/Scripts/python scripts/make_outputs.py --no-map   # ~20 s: same without the map
+.venv/Scripts/python src/export_dashboard.py --league NHL   # ~2-3 min: refit one league (model or data changed)
+.venv/Scripts/python scripts/build_dashboard.py         # ~6 min: refit both + everything
+.venv/Scripts/python scripts/ben_both_pillars.py        # ~2 min: refresh Ben's WNBA/PWHL rows (needs origin/ben or main)
+.venv/Scripts/python src/evaluate.py                    # headline backtest metrics -> reports/results_summary.csv
+.venv/Scripts/python scripts/concept_model_eval.py      # full diagnostics -> reports/concept_eval_*.csv
 ```
 
-It validates the file, matches team names, reports coverage, copies it to `map/inputs/scores/` and rebuilds.
-Format: `docs/SCORES_FORMAT.md` (template `map/inputs/scores_template.csv`). For groupmates:
-`docs/CROSS_LEAGUE_HANDOFF.md` §6. Details and new leagues: `docs/ADD_A_LEAGUE.md`.
+Pages (open in a browser, no server): `dashboard/doom_scatter.html` (scatter + team panel) and `dashboard/index.html`
+(Doom Map). Both are git-ignored builds. `python map/demo.py` adds labelled fake NBA/NFL scores to the map.
 
-## Model side (MLB, NHL)
+## Layout
 
 ```
-.venv/Scripts/python scripts/build_dashboard.py      # ~3 min: refit from data/mlb_nhl_model_slim.csv -> dashboard/data/
-.venv/Scripts/python src/evaluate.py                 # headline backtest metrics -> reports/results_summary.csv
-.venv/Scripts/python scripts/export_map_scores.py    # predictions -> map/inputs/scores/mlb_scores.csv, nhl_scores.csv
+data/            mlb_nhl_model_slim.csv, concept_measures.csv (model inputs; raw/ is local-only and git-ignored)
+src/             pipeline.py (features, model), export_dashboard.py (backtest + live fit), evaluate.py, build_comparables.py
+scripts/         make_outputs.py (fast path), build_dashboard.py (full), ben_both_pillars.py, concept_model_*.py,
+                 build_concept_measures.py + build_mlb_value_measures.py (from raw data), export_map_scores.py
+exports/         what other people use: doom_scores_all_leagues.csv, doom_scores_mlb_nhl.csv, pillar weights, Ben's pillars
+dashboard/data/  full model output per team-season (predictions, drivers, comparables, profile)
+dashboard/       build_scatter.py -> doom_scatter.html; index.html (map build)
+map/             Doom Map: build/ (Python + Node build steps), src/ (map.js, heat renderer), data/ (registry, regions, palette),
+                 inputs/ (score files per league, leagues.csv)
+reports/         diagnostics CSVs and figures for the final evaluation; map_derived/ (map calibration)
+docs/            current docs; docs/archive/ = dated specs and earlier results (records, not instructions)
+notebooks/       doom_model_selection.ipynb (Nov 2026 model selection); archive/
 ```
 
-## Docs
-
-`docs/DOOM_SCORE.md` (the project in plain English), `docs/FEATURES.md`, `docs/DECISIONS.md` (the 30 decisions that
-shaped it; full logs in tags `adam-full-pipeline` and `adam-map-full`), `reports/RESULTS.md`, `reports/MODEL_CARD.md`.
+`scripts/archive/` and `reports/archive/` hold the rejected MLB-only model test (kept for the write-up).

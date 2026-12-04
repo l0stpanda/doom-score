@@ -2,8 +2,8 @@
 same league whose 3-year outcome was already known at prediction time (seasons <= T-3). Decision D103.
 
 Similarity = root-mean-square difference over the team-profile percentile columns both rows have (percentile
-points; lower = more similar). Columns: the league's profile percentiles (team_profile.csv) excluding MLB
-underlying_quality (a near-duplicate of margin, D63) and NHL spending (unavailable). Context only, not a model input.
+points; lower = more similar). Columns: the shared concept percentiles (team_profile.csv, docs/MODEL.md);
+NHL has no payroll. Context only, not a model input.
 Run: python src/build_comparables.py"""
 import os
 import numpy as np
@@ -15,11 +15,10 @@ SLIM = os.path.join(ROOT, "data", "mlb_nhl_model_slim.csv")
 KEY = ["league", "season_start_year", "franchise_id"]
 GAP, K = 3, 3
 BASE = ["win_pct_percentile", "win_pct_trailing_3_seasons_lpct", "margin_per_game_lpct", "luck_lpct",
-        "underlying_quality_lpct", "roster_age_weighted_lpct", "star_concentration_lpct", "draft_capital_lpct",
-        "gm_tenure_lpct", "coach_tenure_lpct", "spending_lpct"]
-COLS = {"MLB": [c for c in BASE if c != "underlying_quality_lpct"]
-               + ["baserun_margin_lpct", "second_half_margin_lpct", "value_age_hitters_lpct"],
-        "NHL": [c for c in BASE if c != "spending_lpct"]}
+        "strength_underlying_lpct", "age_playtime_weighted_lpct", "age_share_playtime_under_25_lpct",
+        "conc_top3_of_top10_production_lpct", "cont_share_playtime_from_returning_lpct", "draft_n_round1_picks_lpct",
+        "gm_tenure_lpct", "coach_tenure_lpct", "fin_payroll_vs_league_lpct"]
+COLS = {"MLB": BASE, "NHL": [c for c in BASE if c != "fin_payroll_vs_league_lpct"]}   # the shared concept columns
 
 
 def main():

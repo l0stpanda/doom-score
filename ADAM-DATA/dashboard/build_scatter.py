@@ -27,6 +27,11 @@ def clean(v):
 
 def build_data():
     P = pd.read_csv(os.path.join(DATA, "doom_predictions.csv"))
+    # show the standardized doom score (scripts/make_outputs.py; Ben's layout), keep the 3-season forecast beside it
+    assert "doom_score" in P.columns, "run scripts/make_outputs.py (it standardizes the scores first)"
+    P = P.rename(columns={"doom_pred": "doom_forecast"}).drop(columns=["doom_lo80", "doom_hi80", "actual_doom"]).rename(
+        columns={"doom_score": "doom_pred", "score_lo80": "doom_lo80", "score_hi80": "doom_hi80", "actual_score": "actual_doom"})
+    PILLARS = ["Record", "Rebuild", "Continuity", "Finances", "Age", "Star dependence", "Context", "Contracts"]
     D = pd.read_csv(os.path.join(DATA, "doom_drivers_long.csv"))
     C = pd.read_csv(os.path.join(DATA, "comparables.csv"))
     M = pd.read_csv(os.path.join(DATA, "team_meta.csv"))
@@ -46,16 +51,22 @@ def build_data():
                                                                                  "franchise_id"]).to_dict("records")]
     rows = []
     keep = ["league", "season_start_year", "franchise_id", "team", "wins", "losses", "ot_losses", "games", "win_pct",
-            "win_pct_percentile", "doom_pred", "doom_lo80", "doom_hi80", "interval_available", "p_doom75",
+            "win_pct_percentile", "doom_pred", "doom_forecast", "doom_lo80", "doom_hi80", "interval_available", "p_doom75",
             "doom_band", "p_doomed", "b1_pred", "doom_vs_standing", "proj_pct_t1", "proj_pct_t2", "proj_pct_t3",
             "path_clipped", "pred_type", "actual_doom", "actual_pct_t1", "actual_pct_t2", "actual_pct_t3",
             "driver_note"]
-    for r in P[keep].itertuples(index=False):
-        d = {c: clean(v) for c, v in zip(keep, r)}
+    col = lambda pre, p: pre + p.replace(" ", "_")
+    P = P.rename(columns={pre + p: col(pre, p) for p in PILLARS for pre in ("drive_", "stand_")})
+    keep_p = keep + [col(pre, p) for pre in ("drive_", "stand_") for p in PILLARS]
+    for r in P[keep_p].itertuples(index=False):
+        d = {c: clean(v) for c, v in zip(keep, r[:len(keep)])}
         k = key(r)
         d["key"] = k
-        d["baseline"] = round(d["doom_pred"] - drv[k]["sum"], 2)
         d["drivers"] = drv[k]["items"]
+        d["pillars"] = [[p, round(float(getattr(r, col("drive_", p))), 2)] for p in PILLARS
+                        if pd.notna(getattr(r, col("drive_", p)))]
+        d["stand"] = [[p, round(float(getattr(r, col("stand_", p))), 2)] for p in PILLARS
+                      if pd.notna(getattr(r, col("stand_", p)))]
         d["comps"] = comps.get(k, [])
         rows.append(d)
 
@@ -139,13 +150,11 @@ button.diag{margin-top:14px;width:100%;padding:8px;border:1px dashed var(--line)
 <body>
 <header>
   <h1>Doom Score: who is headed for the bottom of the league?</h1>
-  <p class="sub">Doom = 100 minus a team's average league percentile over the next three seasons (0 = top of the league all three years, 100 = bottom all three). Each logo is one team; past seasons show out-of-sample backtest predictions.</p>
+  <p class="sub">Doom score 1–100: how a team's outlook for the next three seasons compares with the rest of its league that season (50 = league average, 84 = one standard deviation more doomed). Same scale as every league's score. Each logo is one team; past seasons show out-of-sample backtest predictions.</p>
 </header>
 <div class="controls" role="toolbar" aria-label="Chart controls">
   <div><label for="league">League</label><select id="league"><option>MLB</option><option selected>NHL</option><option value="All">All</option></select></div>
   <div class="season"><label for="season">Season</label><input id="season" type="range" step="1"><span id="seasonLbl" class="num"></span> <span id="typeTag" class="tag"></span></div>
-  <div><span style="font-weight:600;margin-right:6px" id="ylbl">Y-axis</span><span class="seg" role="group" aria-labelledby="ylbl">
-    <button id="yDoom" aria-pressed="true">Doom score</button><button id="yDiff" aria-pressed="false">Doom vs. standing</button></span></div>
 </div>
 <main id="main">
   <div id="chart" role="img" aria-label="Scatter plot of current win percentage against predicted doom, one logo per team"></div>
@@ -173,8 +182,8 @@ function rangeBar(r){
   return `<div class="bar" aria-label="80% range ${fmt(r.doom_lo80)} to ${fmt(r.doom_hi80)}"><div class="seg80" style="left:${r.doom_lo80}%;width:${r.doom_hi80-r.doom_lo80}%"></div><div class="pt" style="left:${r.doom_pred}%"></div></div><div class="barlbl"><span>80% range ${fmt(r.doom_lo80)}–${fmt(r.doom_hi80)}</span><span>0–100</span></div>`;
 }
 function topDriver(r){
-  if(r.league==="MLB") return "Based on current standing only";
-  const d = r.drivers[0]; return d ? `Top driver: ${d[0]} (${d[1]>0?"+":""}${d[1].toFixed(1)})` : "";
+  const p = [...r.pillars].sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))[0];
+  return p ? `Biggest pillar: ${p[0]} (${p[1]>0?"+":""}${p[1].toFixed(1)} SD)` : "";
 }
 function view(){
   const rows = ROWS.filter(r => (state.league==="All" || r.league===state.league) && r.season_start_year===state.season);
@@ -189,7 +198,7 @@ function axisRanges(){
   if(state.league==="All") xr = [-6,106];
   else { const xs = pool.map(r=>r.win_pct); const lo=Math.min(...xs), hi=Math.max(...xs), p=(hi-lo)*0.05; xr=[lo-p,hi+p]; }
   let yr;
-  if(state.y==="doom"){ const ys = pool.map(r=>r.doom_pred); yr=[Math.min(5, Math.min(...ys)-6), Math.max(95, Math.max(...ys)+6)]; yr=[Math.max(-2,yr[0]), Math.min(102,yr[1])]; }
+  if(state.y==="doom"){ yr=[-4, 104]; }
   else { const m = Math.max(10, ...pool.map(r=>Math.abs(r.doom_vs_standing))) + 3; yr=[-m, m]; }
   return [xr, yr];
 }
@@ -225,11 +234,9 @@ function render(){
       corner(0.99,0.01,"Contender<br><span style='font-size:11px'>good now, low doom</span>","right","bottom")]
     : [corner(0.5,0.99,"More doomed than current standing alone suggests","center","top"),
        corner(0.5,0.01,"Less doomed than current standing alone suggests","center","bottom")];
-  if(state.y==="diff" && rows.some(r=>r.league==="MLB")) ann.push({xref:"paper", yref:"paper", x:0.5, y:0.08, showarrow:false,
-      text:"MLB points sit at 0: the MLB score is the standing-only model", font:{size:12, color:"#5f6b76"}});
   const xt = state.league==="All" ? "Current standing (league percentile, 0 = worst, 100 = best)" :
     state.league==="NHL" ? "Points % this season (points ÷ (2 × games))" : "Win % this season";
-  const yt = state.y==="doom" ? "Predicted doom (0–100, higher = more doomed)" : "Doom vs. standing (doom points above the standing-only prediction)";
+  const yt = state.y==="doom" ? "Doom score (1–100, 50 = league average; higher = more doomed)" : "Doom vs. standing (doom points above the standing-only prediction)";
   const layout = {width:el.clientWidth, height:el.clientHeight, margin:MARGIN, paper_bgcolor:"#ffffff", plot_bgcolor:"#ffffff", showlegend:false, images, shapes, annotations:ann,
     xaxis:{title:{text:xt}, range:xr, zeroline:false, gridcolor:"#eef0f2", tickformat: state.league==="All" ? "d" : ".3f", fixedrange:true},
     yaxis:{title:{text:yt}, range:yr, zeroline:false, gridcolor:"#eef0f2", fixedrange:true}, dragmode:false, hovermode:"closest"};
@@ -262,21 +269,24 @@ function verdict(r, rows){
   const good = state.league==="All" ? r.win_pct_percentile>=50 : r.win_pct >= median(rows.map(x=>x.win_pct));
   const high = r.doom_pred >= 50;
   const q = good ? (high ? "Cliff ahead" : "Contender") : (high ? "Stuck" : "Rising");
-  let t = `<b>${q}.</b> ${good?"Above":"Below"} the league median now (${ord(r.win_pct_percentile)} percentile); expected to average about the ${ord(100-r.doom_pred)} percentile over the next three seasons.`;
+  let t = `<b>${q}.</b> ${good?"Above":"Below"} the league median now (${ord(r.win_pct_percentile)} percentile); expected to average about the ${ord(100-r.doom_forecast)} percentile over the next three seasons.`;
   if(r.p_doom75!=null) t += ` ${pct(r.p_doom75)} chance of a bottom-quarter three years (doom ≥ 75).`;
   return t;
 }
 function driversHTML(r){
-  const items = r.drivers.slice(0,6), rest = r.drivers.slice(6).reduce((s,d)=>s+d[1],0) + (r.doom_pred - r.baseline - r.drivers.reduce((s,d)=>s+d[1],0));
-  const all = items.concat(Math.abs(rest)>=0.05 ? [["Other factors", Math.round(rest*100)/100]] : []);
-  const m = Math.max(5, ...all.map(d=>Math.abs(d[1])));
+  // two pillar views, both in standard deviations from the league average, + = more doomed:
+  // "moved the score" (drive, adds up to the team's z) and "where the team stands" (stand, Ben's definition)
+  const m = Math.max(1, ...r.pillars.map(d=>Math.abs(d[1])));
   const row = (lbl, v) => { const w = Math.abs(v)/m*50, left = v>=0 ? 50 : 50-w, col = v>=0 ? "var(--up)" : "var(--down)";
     return `<div class="drv"><span>${lbl}</span><span class="track"><span class="fill" style="left:${left}%;width:${w}%;background:${col}"></span></span><span class="num" style="text-align:right">${v>0?"+":""}${v.toFixed(1)}</span></div>`; };
-  let h = `<div class="drv base"><span>League baseline</span><span></span><span class="num" style="text-align:right">${fmt(r.baseline,1)}</span></div>`;
-  h += all.map(d => row(d[0], d[1])).join("");
-  h += `<div class="drv total"><span>= Predicted doom</span><span></span><span class="num" style="text-align:right">${fmt(r.doom_pred,1)}</span></div>`;
-  h += `<p class="note">Orange pushes doom up, blue pulls it down (doom points). The baseline is the model's starting point for an average team.</p>`;
-  if(r.league==="MLB") h += `<p class="note">${r.driver_note}</p>`;
+  const z = r.pillars.reduce((s,d)=>s+d[1],0);
+  let h = `<p class="note"><b>How much each area moved the score</b></p>` + r.pillars.map(d => row(d[0], d[1])).join("");
+  h += `<div class="drv total"><span>= ${z>=0?"+":""}${z.toFixed(2)} SD → doom score ${fmt(r.doom_pred)}</span><span></span><span></span></div>`;
+  h += `<p class="note"><b>Where the team stands</b> (compared with its league, pointed toward doom)</p>` + r.stand.map(d => row(d[0], d[1])).join("");
+  h += `<p class="note">Standard deviations from the league average (orange = more doomed, blue = less). Not shown: pillars this league does not measure.</p>`;
+  const top = r.drivers.slice(0,4).map(d => `${d[0]} (${d[1]>0?"+":""}${d[1].toFixed(1)})`).join("; ");
+  if(top) h += `<p class="note"><b>Biggest single factors</b> (doom points of the 3-season forecast): ${top}.</p>`;
+  if(r.driver_note) h += `<p class="note">${r.driver_note}</p>`;
   return h;
 }
 function pathSVG(r){
@@ -337,17 +347,13 @@ function setSeasonSlider(keep){
 function init(){
   const h = Object.fromEntries(location.hash.slice(1).split("&").filter(Boolean).map(p=>p.split("=")));
   if(["MLB","NHL","All"].includes(h.league)) state.league = h.league;
-  if(h.y==="diff") state.y = "diff";
   $("league").value = state.league;
   state.season = h.season ? +h.season : null;
   setSeasonSlider(!!h.season);
   if(h.team){ const lg = state.league==="All" ? null : state.league;
     const r = ROWS.find(r => r.franchise_id===h.team && r.season_start_year===state.season && (!lg || r.league===lg)); if(r) state.sel = r.key; }
-  $("yDoom").setAttribute("aria-pressed", state.y==="doom"); $("yDiff").setAttribute("aria-pressed", state.y==="diff");
   $("league").onchange = e => { state.league = e.target.value; state.sel = null; setSeasonSlider(true); render(); };
   $("season").oninput = e => { state.season = +e.target.value; render(); };
-  $("yDoom").onclick = () => { state.y="doom"; $("yDoom").setAttribute("aria-pressed","true"); $("yDiff").setAttribute("aria-pressed","false"); render(); };
-  $("yDiff").onclick = () => { state.y="diff"; $("yDiff").setAttribute("aria-pressed","true"); $("yDoom").setAttribute("aria-pressed","false"); render(); };
   render();
   const el = $("chart"), tip = $("tip");
   if(h.tip){ // review aid: show the hover card for one team without a mouse (used for report screenshots)

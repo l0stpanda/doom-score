@@ -25,7 +25,7 @@ One row per team-season. A team-season may appear only once across all files.
 | `league` | text | League code, e.g. `NBA`. Must be in `map/inputs/leagues.csv` and have a team registry (MLB, NHL, NBA and NFL do). |
 | `season_start_year` | whole year | Calendar year the season starts (NBA 2024-25 → `2024`). Must be inside the league's registry (NBA/NFL 2000–2026). |
 | `franchise_id` | text | The franchise. Canonical ids are lowercase with hyphens (`raiders`, `philadelphia-sixers`), but `add_scores.py` also accepts names, former names, nicknames and abbreviations (see "Team names"). |
-| `doom_pred` | number 0–100 | Predicted doom: 100 minus the team's mean league percentile over its next three seasons (`docs/CROSS_LEAGUE_HANDOFF.md` §1). |
+| `doom_pred` | number 0–100 | The doom score: the team compared with its league that season, 50 = league average (`docs/MODEL.md` §1). MLB and NHL export the 1-100 score here (`scripts/export_map_scores.py`). A league may send its raw 0-100 forecast instead; the map colours within league either way. |
 
 With only these four columns the map works fully: colour, region averages, rankings, region cards and team cards.
 
