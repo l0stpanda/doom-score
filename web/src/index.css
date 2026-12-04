@@ -20,6 +20,12 @@
   --band-safer-ink: #9fbfe2;
   --band-worse-ink: #e0ad93;
   --band-doomed-ink: #f5814f;
+  /* map (from ADAM-DATA/map): water, neighbouring countries, region lines, dimmed regions */
+  --map-water: #0d1117;
+  --map-context: #22262d;
+  --map-context-line: #2e333b;
+  --map-outline: rgba(20, 23, 28, 0.75);
+  --map-dim: rgba(20, 23, 28, 0.6);
   --display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --text: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-family: var(--text);
@@ -47,6 +53,11 @@
   --band-safer-ink: #2f66a8;
   --band-worse-ink: #a9512a;
   --band-doomed-ink: #a33f13;
+  --map-water: #dfe7ef;
+  --map-context: #ecece8;
+  --map-context-line: #d0d0cb;
+  --map-outline: rgba(255, 255, 255, 0.7);
+  --map-dim: rgba(247, 247, 245, 0.55);
 }
 
 * { box-sizing: border-box; }
@@ -222,13 +233,22 @@ g.dot { transition: transform 400ms ease-out, opacity 400ms ease-out; }
 .explore-charts .region-map { flex: 2; min-width: 0; }
 @media (max-width: 899px) { .explore-charts { flex-direction: column; } .explore-charts > * { width: 100%; } }
 .region-map { position: relative; }
-.region-map svg { overflow: hidden; }
-.region-map .note { margin: 4px 0 0; min-height: 1.5em; }
-.region { stroke: var(--ground); stroke-width: 0.75; cursor: pointer; transition: opacity 400ms ease-out; }
+.map-frame { position: relative; max-width: 100%; }
+.map-frame > svg, .map-heat { position: absolute; inset: 0; display: block; }
+.map-frame > svg { overflow: hidden; }
+.map-water { fill: var(--map-water); }
+.map-context path { fill: var(--map-context); stroke: var(--map-context-line); stroke-width: 0.5; }
+.map-lakes path { fill: var(--map-water); stroke: none; pointer-events: none; }
+.region { stroke: var(--map-outline); stroke-width: 0.8; cursor: pointer; transition: fill 400ms ease-out; }
 .region.hot { stroke: var(--ink); stroke-width: 2; }
 .your-region { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 6 3; pointer-events: none; }
-.map-context path { fill: var(--neutral); stroke: var(--rule); stroke-width: 0.5; }
-.map-lakes path { fill: var(--ground); stroke: none; pointer-events: none; }
+.map-cities circle { fill: var(--ink); opacity: 0.55; }
+.map-legend { font-size: 12px; margin-top: 8px; width: 240px; }
+.map-legend .ends { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 3px; }
+.map-legend .ramp { display: block; height: 10px; border-radius: 2px; }
+.map-legend .sw { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; color: var(--muted-ink); }
+.map-legend .grey { width: 14px; height: 10px; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--rule); }
+.region-map .note { margin: 4px 0 0; min-height: 1.5em; }
 .tip-marks { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; max-width: 200px; }
 .region-map .tooltip { white-space: normal; min-width: 140px; }
 .team-link, .search-list li { gap: 8px; }

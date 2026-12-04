@@ -43,6 +43,10 @@ export const copy = {
   map: {
     label: 'Map of regions coloured by the average outlook of their teams',
     tooFew: 'Too few teams',
+    noTeams: 'No teams here',
+    bright: 'Bright future',
+    doomed: 'Doomed',
+    noneNearby: 'No teams nearby',
     average: (mean: number) => `Average ${Math.round(mean)}`,
     teams: (n: number) => `${n} ${n === 1 ? 'team' : 'teams'}`,
     offMap: (leagues: string[]) =>

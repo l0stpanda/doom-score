@@ -25,6 +25,7 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation((...a) => { errors.push(a) })
   window.history.replaceState(null, '', '/')
   Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true, writable: true })
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null) // jsdom has no canvas; the heat surface is skipped
   localStorage.clear()
   delete document.documentElement.dataset.theme
 })
@@ -238,11 +239,12 @@ describe('M3 map and linking', () => {
   const region = (id: string) =>
     [...exploreMap().querySelectorAll('path.region')].find((p) => p.querySelector('title')?.textContent?.startsWith(id)) as SVGPathElement
 
-  it('draws every region, hatches thin ones and lists leagues not on the map', () => {
+  it('draws every region, a dot per team city, the legend, and lists leagues not on the map', () => {
     render(<App dataset={dataset('scores_real.csv')} path="/" />)
     expect(exploreMap().querySelectorAll('path.region').length).toBe(23)
-    expect(region('Mid-South').getAttribute('fill')).toMatch(/^url\(#/)
-    expect(region('New York').getAttribute('fill')).toMatch(/^var\(--band-/)
+    expect(exploreMap().querySelectorAll('.map-cities circle').length).toBe(62)
+    expect(region('Mid-South').querySelector('title')!.textContent).toMatch(/Too few teams/)
+    expect(within(exploreMap()).getByText('No teams nearby')).toBeTruthy()
     expect(within(exploreMap()).getByText(/PWHL and WNBA aren’t on the map yet/)).toBeTruthy()
     expect(errors).toEqual([])
   })
@@ -250,6 +252,8 @@ describe('M3 map and linking', () => {
   it('clicking a region dims the scatter outside it to 15%; clicking again clears', () => {
     render(<App dataset={dataset('scores_real.csv')} path="/" />)
     fireEvent.click(region('New York'))
+    expect(region('Mountain West').getAttribute('fill')).toBe('var(--map-dim)')
+    expect(region('New York').getAttribute('fill')).toBe('transparent')
     expect(scatterDot(/Colorado Rockies/).style.opacity).toBe('0.15')
     expect(scatterDot(/New York Yankees/).style.opacity).toBe('1')
     expect(within(exploreMap()).getByText(/Showing New York/)).toBeTruthy()

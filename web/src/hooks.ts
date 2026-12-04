@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Team } from './model'
+import { currentTheme, type Theme } from './theme'
 import { useStore } from './store'
 
 /** Teams in the selected leagues (all leagues when none is selected). */
@@ -23,4 +24,15 @@ export function useWidth<E extends HTMLElement>(fallback: number) {
     return () => ro.disconnect()
   }, [])
   return [ref, w] as const
+}
+
+/** The current theme; re-renders when the header toggle changes it. */
+export function useTheme(): Theme {
+  const [t, setT] = useState<Theme>(currentTheme)
+  useEffect(() => {
+    const mo = new MutationObserver(() => setT(currentTheme()))
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    return () => mo.disconnect()
+  }, [])
+  return t
 }
