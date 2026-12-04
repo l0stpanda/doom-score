@@ -69,7 +69,10 @@ registry). `team_id` = `league` + `-` + `franchise_id` for MLB/NHL.
   average". Avoid "probability" for the score (it isn't one) and avoid ranks across leagues.
 - **Always show:** which outlook the score is (next season or 3 seasons), n/a for unmeasured pillars, an
   "estimated record" tag on expansion teams, and that PWHL's model learned from only 12 past team-seasons.
-- **Logos** are trademarked and git-ignored; the map's monograms (`monogram` in the registry) are the safe default.
+- **Logos:** the site shows every team's official logo (all six leagues), committed in `web/public/logos/` and listed
+  in `/data/logos.json` (written by `sync-data.mjs`). Sources: `map/data_src/team_logos.csv`; refresh with
+  `npm run logos` in `web/`. A team without a logo falls back to its monogram. The doom band is the ring around the
+  logo, never the logo itself. (`dashboard/assets/logos/`, used by the older Python pages, stays git-ignored.)
 
 ## 5. Connecting to the site in `web/`
 

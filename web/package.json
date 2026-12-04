@@ -12,7 +12,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "fixtures": "node scripts/make-fixtures.mjs"
+    "fixtures": "node scripts/make-fixtures.mjs",
+    "logos": "node scripts/fetch-logos.mjs"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "^5.3.0",

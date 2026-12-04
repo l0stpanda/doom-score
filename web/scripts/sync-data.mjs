@@ -1,7 +1,7 @@
 // Copies model outputs from the repo into public/data so the site always
 // serves the latest files. Runs automatically before `dev` and `build`.
 // Columns and meaning: ADAM-DATA/docs/FRONTEND_DATA.md
-import { copyFileSync, mkdirSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -24,3 +24,13 @@ for (const f of files) {
   copyFileSync(src, resolve(outDir, f.split('/').pop()))
   console.log(`synced ${f}`)
 }
+
+// logo manifest (team_id -> path) from the committed files in public/logos; teams not listed show their monogram
+const logoDir = resolve(here, '../public/logos')
+const logos = {}
+for (const f of readdirSync(logoDir).sort()) {
+  const m = f.match(/^(.+)\.(svg|png)$/)
+  if (m) logos[m[1]] = `/logos/${f}`
+}
+writeFileSync(resolve(outDir, 'logos.json'), JSON.stringify(logos, null, 1) + '\n')
+console.log(`logos.json: ${Object.keys(logos).length} logos`)

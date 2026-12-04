@@ -20,6 +20,7 @@ def main(leagues=None):
     T = pd.read_csv(os.path.join(MAP, "data_src", "team_logos.csv"))
     if leagues:
         T = T[T.league.isin(leagues)]
+    T = T[~T.logo_url.str.lower().str.endswith(".png")]  # PNG sources (PWHL) are for the website only: web/scripts/fetch-logos.mjs
     s = requests.Session()
     s.headers["User-Agent"] = "doom-map-build/0.1"
     got, fails = 0, []
