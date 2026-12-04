@@ -3,17 +3,20 @@
 import { createContext, useContext } from 'react'
 import type { Model } from './model'
 
+export type View = 'chart' | 'map'
+
 export interface Selection {
-  selected: string | null // team_id in the drawer (browsing; never changes the story's team)
+  view: View // the stage's mode (?view=)
+  selected: string | null // team in the card (?team=); browsing never changes your team
   hovered: string | null
   hoveredRegion: string | null
   leagues: Set<string> // empty = all leagues
-  region: string | null // region filter (click on the map)
-  yourTeam: string | null // the story's team
-  section: string // story section in view (drives the progress rail and the URL hash)
+  region: string | null // region filter (click on the map; carries over to the chart)
+  yourTeam: string | null // set by search or "Make this my team"; kept in localStorage
 }
 
 export type Action =
+  | { type: 'view'; view: View }
   | { type: 'select'; id: string | null }
   | { type: 'hover'; id: string | null }
   | { type: 'hoverRegion'; id: string | null }
@@ -21,10 +24,11 @@ export type Action =
   | { type: 'clearFilters' }
   | { type: 'region'; id: string | null }
   | { type: 'yourTeam'; id: string | null }
-  | { type: 'section'; id: string }
 
 export function reducer(s: Selection, a: Action): Selection {
   switch (a.type) {
+    case 'view':
+      return s.view === a.view ? s : { ...s, view: a.view }
     case 'select':
       return { ...s, selected: a.id }
     case 'hover':
@@ -43,23 +47,33 @@ export function reducer(s: Selection, a: Action): Selection {
       return { ...s, region: a.id }
     case 'yourTeam':
       return { ...s, yourTeam: a.id }
-    case 'section':
-      return s.section === a.id ? s : { ...s, section: a.id }
   }
 }
 
-/** Phones below this width open a shared ?team= link as the story team instead of the full-screen drawer. */
-export const PHONE_MAX = 600
+export const YOUR_TEAM_KEY = 'doom-your-team'
 
-/** First state from the URL: ?team= and #section. */
+function stored(key: string): string | null {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+/** First state: ?view= and ?team= from the URL, your team from localStorage. */
 export function initialSelection(model: Model): Selection {
-  const w = typeof window === 'undefined' ? null : window
-  const raw = w ? new URLSearchParams(w.location.search).get('team') : null
-  const id = raw && model.byId.has(raw) ? raw : null
-  const hash = w ? w.location.hash.slice(1) : ''
-  const base = { hovered: null, hoveredRegion: null, leagues: new Set<string>(), region: null }
-  if (id && w && w.innerWidth < PHONE_MAX) return { ...base, selected: null, yourTeam: id, section: 'score' }
-  return { ...base, selected: id, yourTeam: id, section: hash || 'pick' }
+  const q = typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search)
+  const id = q.get('team')
+  const mine = stored(YOUR_TEAM_KEY)
+  return {
+    view: q.get('view') === 'map' ? 'map' : 'chart',
+    selected: id && model.byId.has(id) ? id : null,
+    hovered: null,
+    hoveredRegion: null,
+    leagues: new Set(),
+    region: null,
+    yourTeam: mine && model.byId.has(mine) ? mine : null,
+  }
 }
 
 export interface Ctx {

@@ -1,33 +1,17 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Explore } from './components/Explore'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Arena } from './components/Arena'
+import { FilterBar, TeamTable } from './components/Explore'
 import { Search } from './components/Search'
-import { Story } from './components/Story'
 import { TeamPanel } from './components/TeamPanel'
 import { HORIZON, type Horizon } from './config'
 import { copy } from './copy'
 import { loadDataset, type Dataset } from './data'
+import { useVisibleTeams } from './hooks'
 import { makeModel } from './model'
-import { useStore } from './store'
+import { useStore, type View } from './store'
 import { StoreProvider } from './StoreProvider'
-import { STORY_SECTIONS } from './story'
 import { applyTheme, currentTheme, type Theme } from './theme'
-
-const RAIL = [...STORY_SECTIONS.map((s) => s.id), 'explore']
-const jump = (id: string) => document.getElementById(id)?.scrollIntoView?.({ behavior: 'smooth' })
-
-/** Section dots: where you are in the story, and a way to jump. */
-function Rail() {
-  const { sel, dispatch } = useStore()
-  return (
-    <nav className="rail" aria-label="Sections">
-      {RAIL.map((id) => (
-        <a key={id} href={`#${id}`} aria-label={copy.rail[id]} title={copy.rail[id]}
-          aria-current={sel.section === id ? 'step' : undefined}
-          onClick={(e) => { e.preventDefault(); dispatch({ type: 'section', id }); jump(id) }} />
-      ))}
-    </nav>
-  )
-}
+import { withTransition } from './transition'
 
 function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>(currentTheme)
@@ -40,17 +24,87 @@ function ThemeToggle() {
   )
 }
 
+/** Map / Chart: the strongest control in the header. */
+function ViewToggle() {
+  const { sel, dispatch } = useStore()
+  return (
+    <div className="view-toggle" role="group" aria-label={copy.view.label}>
+      {(['map', 'chart'] as View[]).map((v) => (
+        <button key={v} type="button" aria-pressed={sel.view === v} aria-keyshortcuts={v === 'map' ? 'M' : 'C'}
+          onClick={() => dispatch({ type: 'view', view: v })}>
+          {copy.view[v]}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 function Header({ home }: { home: boolean }) {
   const { model, dispatch } = useStore()
+  const ref = useRef<HTMLElement>(null)
+  // the stage fills the window under the header, whatever height the header wraps to
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => document.documentElement.style.setProperty('--header-h', `${el.offsetHeight}px`))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   return (
-    <header className="site-header">
+    <header className="site-header" ref={ref}>
       <a href="/" className="wordmark">{copy.wordmark}</a>
-      {home && <Rail />}
-      <Search onPick={(t) => { dispatch({ type: 'select', id: t.id }); jump('explore') }} />
+      <Search onPick={(t) => {
+        dispatch({ type: 'yourTeam', id: t.id })
+        if (home) withTransition(() => dispatch({ type: 'select', id: t.id }))
+        else window.location.href = `/?team=${encodeURIComponent(t.id)}`
+      }} />
+      {home && <ViewToggle />}
+      {home && <FilterBar />}
       <span className="outlook-label">{copy.outlook(model.horizon)}</span>
-      <a href="/#explore" className="link">{copy.exploreLink}</a>
       <ThemeToggle />
+      <a href="/help" className="link">{copy.help}</a>
     </header>
+  )
+}
+
+/** Under the header: storyline chips arrive in A2; the region filter chip lives here. */
+function StorylineRow() {
+  const { model, sel, dispatch } = useStore()
+  // the row takes space only when it has something in it (storylines arrive in A2)
+  useEffect(() => {
+    document.documentElement.style.setProperty('--row-h', sel.region ? '45px' : '0px')
+  }, [sel.region])
+  if (!sel.region) return null
+  return (
+    <div className="storylines" role="group" aria-label={copy.storylinesLabel}>
+      <button type="button" className="chip active" onClick={() => dispatch({ type: 'region', id: null })}
+        aria-label={copy.regionChipClear(model.regionName(sel.region))}>
+        {copy.regionChip(model.regionName(sel.region))} <span aria-hidden="true">✕</span>
+      </button>
+    </div>
+  )
+}
+
+function AllTeams() {
+  const { sel } = useStore()
+  const visible = useVisibleTeams()
+  return (
+    <section className="all-teams" aria-labelledby="all-h">
+      <h2 id="all-h">{copy.allTeams}</h2>
+      <TeamTable teams={visible.filter((t) => sel.region === null || t.regionId === sel.region)} />
+    </section>
+  )
+}
+
+function Home() {
+  return (
+    <>
+      <StorylineRow />
+      <main className="home">
+        <Arena />
+        <AllTeams />
+      </main>
+    </>
   )
 }
 
@@ -64,27 +118,23 @@ function TeamPage({ id }: { id: string }) {
   )
 }
 
-function Home() {
-  const { sel } = useStore()
-  // arriving with #section: jump there once the page has laid out
-  useEffect(() => {
-    if (sel.section !== 'pick') document.getElementById(sel.section)?.scrollIntoView?.()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+function HelpPage() {
   return (
-    <main>
-      <Story />
-      <Explore />
+    <main className="help-page">
+      <h1>{copy.help}</h1>
+      <p className="lede">{copy.helpSoon}</p>
+      <p><a className="link" href="/">{copy.backHome}</a></p>
     </main>
   )
 }
 
 function Routes({ path }: { path: string }) {
-  const m = path.match(/^\/team\/([^/]+)\/?$/)
+  const team = path.match(/^\/team\/([^/]+)\/?$/)
+  const help = /^\/(help|how-it-works)\/?$/.test(path)
   return (
     <>
-      <Header home={!m} />
-      {m ? <TeamPage id={decodeURIComponent(m[1])} /> : <Home />}
+      <Header home={!team && !help} />
+      {team ? <TeamPage id={decodeURIComponent(team[1])} /> : help ? <HelpPage /> : <Home />}
     </>
   )
 }

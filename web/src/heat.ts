@@ -153,8 +153,9 @@ export function paintHeat(
       S0[j * gw + i] = s
       W0[j * gw + i] = w
     }
-  const S = blur(S0, gw, gh, 2.5)
-  const W = blur(W0, gw, gh, 2.5)
+  // same smoothing in pixels as the Doom Map (2.5 cells of 3 px), whatever the grid step
+  const S = blur(S0, gw, gh, 7.5 / step)
+  const W = blur(W0, gw, gh, 7.5 / step)
   const img = ctx.createImageData(width, height)
   const px = img.data
   for (let y = 0; y < height; y++) {
