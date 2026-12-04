@@ -17,6 +17,11 @@ const write = (name, rows, columns) => writeFileSync(resolve(out, name), csvForm
 // 1. the real file (+ the side files every fixture shares)
 write('scores_real.csv', main, main.columns)
 for (const f of ['doom_scores_mlb_nhl.csv', 'comparables_current.csv', 'teams_current.csv']) copyFileSync(exp(f), resolve(out, f))
+copyFileSync(resolve(repo, 'ADAM-DATA/map/data/regions.topo.json'), resolve(out, 'regions.topo.json'))
+copyFileSync(resolve(here, '../public/data/logos.json'), resolve(out, 'logos.json')) // run sync-data first
+
+// 6. every score set to 50: no region stands out, so the map headline flips to "not very regional"
+write('scores_flat.csv', main.map((r) => ({ ...r, doom_score_1yr: '50', doom_score_3yr: r.doom_score_3yr ? '50' : '' })), main.columns)
 
 // 3. every 3-season column removed
 const no3 = main.columns.filter((c) => !c.includes('3yr'))

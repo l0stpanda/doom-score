@@ -1,11 +1,11 @@
 // Team panel. compact (drawer): header, score + quadrant + outlook, mini strip, drive bars.
 // Full (team page) adds what the data has: stand list, 3-season outlook; sections without data are omitted.
-import { LEAGUE_NOTES, PILLAR_VIEW } from '../config'
+import { MARK, LEAGUE_NOTES, PILLAR_VIEW } from '../config'
 import { copy } from '../copy'
 import type { Team } from '../model'
 import { useStore } from '../store'
 import { LeagueStrip } from './LeagueStrip'
-import { Monogram, ScoreBadge } from './marks'
+import { ScoreBadge, TeamMark } from './marks'
 import { PillarDrive, PillarStand } from './Pillars'
 
 export function TeamPanel({ team, compact = false }: { team: Team; compact?: boolean }) {
@@ -21,7 +21,7 @@ export function TeamPanel({ team, compact = false }: { team: Team; compact?: boo
   return (
     <article className={`team-panel${compact ? ' compact' : ''}`} aria-label={team.name}>
       <header className="tp-head">
-        <Monogram team={team} size={40} />
+        <TeamMark team={team} size={MARK.header} />
         <div>
           <h2>{team.name}</h2>
           <p className="muted">

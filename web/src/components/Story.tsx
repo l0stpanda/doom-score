@@ -4,22 +4,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { copy } from '../copy'
 import type { Team } from '../model'
+import { mostDoomedRegion, regionStats } from '../regions'
 import { useStore } from '../store'
+import { sectionOf, STORY_SECTIONS, type Step } from '../story'
 import { LeagueStrip } from './LeagueStrip'
 import { PillarDrive } from './Pillars'
 import { QuadrantScatter, type ScatterStage } from './QuadrantScatter'
+import { RegionMap } from './RegionMap'
 import { Search } from './Search'
-
-type Step = 'pick' | 'score' | `q-${ScatterStage}` | 'why'
-const SCATTER_STAGES: ScatterStage[] = ['a', 'b', 'c', 'd', 'e']
-/** Sections in page order; the rail and the URL hash follow these ids. */
-export const STORY_SECTIONS: { id: string; steps: Step[] }[] = [
-  { id: 'pick', steps: ['pick'] },
-  { id: 'score', steps: ['score'] },
-  { id: 'quadrants', steps: SCATTER_STAGES.map((s) => `q-${s}` as Step) },
-  { id: 'why', steps: ['why'] },
-]
-const sectionOf = (step: Step) => STORY_SECTIONS.find((s) => s.steps.includes(step))!.id
 
 /** The team the story is about: your team if scored, otherwise the featured team (with a note). */
 function useStoryTeam(): { team: Team | null; note: string | null } {
@@ -77,6 +69,8 @@ export function Story() {
   }
   const score = team ? model.score(team) : null
   const q = team ? model.quadrantName(team) : null
+  const scoredTeams = model.teams.filter((t) => model.score(t) !== null)
+  const hot = mostDoomedRegion(regionStats(model, scoredTeams))
 
   const text: Record<Step, React.ReactNode> = {
     pick: (
@@ -108,6 +102,12 @@ export function Story() {
         <p className="lede">{copy.story.whyLine}</p>
       </>
     ),
+    map: (
+      <>
+        <h2>{hot ? copy.story.mapRegional(hot.name) : copy.story.mapNotRegional}</h2>
+        <p className="lede">{copy.story.mapLine}</p>
+      </>
+    ),
   }
 
   const stage = (() => {
@@ -129,8 +129,9 @@ export function Story() {
     if (!team) return null
     if (step === 'score') return <LeagueStrip league={team.league} focus={team} onPick={(t) => dispatch({ type: 'yourTeam', id: t.id })} />
     if (step === 'why') return <PillarDrive team={team} />
+    if (step === 'map') return <RegionMap teams={scoredTeams} />
     return (
-      <QuadrantScatter teams={model.teams.filter((t) => model.score(t) !== null)} stage={step.slice(2) as ScatterStage}
+      <QuadrantScatter teams={scoredTeams} stage={step.slice(2) as ScatterStage}
         focus={team} onPick={(t) => dispatch({ type: 'yourTeam', id: t.id })} />
     )
   })()

@@ -1,9 +1,10 @@
 // Combobox over all teams (scored or not): matches name, city and monogram.
+import { MARK } from '../config'
 import { useId, useMemo, useState } from 'react'
 import { copy } from '../copy'
 import type { Team } from '../model'
 import { useStore } from '../store'
-import { Monogram } from './marks'
+import { TeamMark } from './marks'
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
@@ -27,11 +28,11 @@ export function Search({ onPick, league = null, large = false }: Props) {
       .sort((a, b) => Number(!norm(a.name).startsWith(n)) - Number(!norm(b.name).startsWith(n)) || a.name.localeCompare(b.name))
       .slice(0, 8)
   }, [q, model, league])
+  // default: browse (open the drawer); the story passes its own onPick to set your team
   const pick = (t: Team) => {
-    dispatch({ type: 'select', id: t.id })
-    dispatch({ type: 'yourTeam', id: t.id })
     setQ('')
-    onPick?.(t)
+    if (onPick) onPick(t)
+    else dispatch({ type: 'select', id: t.id })
   }
   const open = matches.length > 0
   return (
@@ -55,7 +56,7 @@ export function Search({ onPick, league = null, large = false }: Props) {
           {matches.map((t, i) => (
             <li key={t.id} id={`${listId}-${i}`} role="option" aria-selected={i === active}
               onMouseDown={(e) => { e.preventDefault(); pick(t) }}>
-              <Monogram team={t} size={20} /> {t.name} <span className="muted">{t.league}</span>
+              <TeamMark team={t} size={MARK.list} /> {t.name} <span className="muted">{t.league}</span>
             </li>
           ))}
         </ul>

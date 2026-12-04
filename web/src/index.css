@@ -1,19 +1,25 @@
 /* Visual system: build prompt section 5. Colour means doom and nothing else; no boxes, cards, shadows, gridlines. */
 :root {
-  --ink: #111418;
-  --ground: #ffffff;
-  --muted-ink: #5b6168;
-  --rule: #c9ccd1;
-  --neutral: #f0efec;
-  --band-safe: #1c5cab;
-  --band-safer: #86b6ef;
-  --band-worse: #f3a27f;
-  --band-doomed: #c04a17;
-  /* text versions of the band colours (>= 4.5:1 on white) */
-  --band-safe-ink: #1c5cab;
-  --band-safer-ink: #2f66a8;
-  --band-worse-ink: #a9512a;
-  --band-doomed-ink: #a33f13;
+  /* Dark is the default; light is the header toggle (data-theme="light", remembered in localStorage).
+     Checked: every mark >= 3:1 on the ground, all text >= 4.5:1, bands distinct under protanopia and deuteranopia. */
+  color-scheme: dark;
+  --ink: #ece9e4;
+  --ground: #121418;
+  --muted-ink: #a2a8b0;
+  --rule: #3a3f46;
+  --neutral: #22262c; /* hover / selected row */
+  --fifty: #80868f; /* the 50 line and the ring of a team with no score */
+  --unscored: #80868f;
+  --disc: #f2f0ec; /* logo disc: light in both themes so dark logos stay visible */
+  --disc-ink: #111418;
+  --band-safe: #4b93f2;
+  --band-safer: #8eb4dc;
+  --band-worse: #d9a184;
+  --band-doomed: #f26a2e;
+  --band-safe-ink: #6fa8f5;
+  --band-safer-ink: #9fbfe2;
+  --band-worse-ink: #e0ad93;
+  --band-doomed-ink: #f5814f;
   --display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --text: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-family: var(--text);
@@ -22,6 +28,25 @@
   color: var(--ink);
   background: var(--ground);
   font-variant-numeric: tabular-nums;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --ink: #111418;
+  --ground: #ffffff;
+  --muted-ink: #5b6168;
+  --rule: #c9ccd1;
+  --neutral: #f0efec;
+  --fifty: #80868f;
+  --unscored: #80868f;
+  --band-safe: #1c5cab;
+  --band-safer: #4f8bd1;
+  --band-worse: #d9773f;
+  --band-doomed: #a33f13;
+  --band-safe-ink: #1c5cab;
+  --band-safer-ink: #2f66a8;
+  --band-worse-ink: #a9512a;
+  --band-doomed-ink: #a33f13;
 }
 
 * { box-sizing: border-box; }
@@ -69,9 +94,9 @@ a { color: inherit; }
 
 /* charts */
 svg { display: block; width: 100%; height: auto; overflow: visible; }
-svg.monogram { display: inline-block; vertical-align: middle; }
+svg.team-mark-svg { display: inline-block; vertical-align: middle; flex: none; overflow: visible; }
 .axis { stroke: var(--ink); stroke-width: 1; }
-.fifty { stroke: var(--muted-ink); stroke-width: 1; stroke-dasharray: 4 4; }
+.fifty { stroke: var(--fifty); stroke-width: 1; stroke-dasharray: 4 4; }
 .tick-label, .axis-title { font-size: 13px; fill: var(--muted-ink); }
 .quadrant-label { font-size: 12px; fill: var(--muted-ink); }
 .direct-label { font-size: 13px; font-weight: 600; fill: var(--ink); }
@@ -86,7 +111,8 @@ circle.hovered { stroke: var(--ink); stroke-width: 1; }
   position: absolute; transform: translate(12px, -50%); pointer-events: none; font-size: 13px; line-height: 1.3;
   background: var(--ground); padding: 4px 8px; border: 1px solid var(--rule); white-space: nowrap;
 }
-.league-strip { max-width: 600px; }
+.league-strip { max-width: 640px; width: 100%; }
+.league-strip svg, .scatter svg, .region-map svg { width: auto; max-width: 100%; }
 
 /* table */
 .team-table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -124,7 +150,6 @@ circle.hovered { stroke: var(--ink); stroke-width: 1; }
 .score-badge.none { color: var(--muted-ink); }
 .band-chip { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .band-label { font-size: 13px; }
-.monogram { flex: none; color: var(--ink); }
 .team-page { padding-top: 32px; max-width: 720px; }
 
 /* pillars */
@@ -188,3 +213,23 @@ g.dot { transition: transform 400ms ease-out, opacity 400ms ease-out; }
   .steps section:first-child .step:first-child { min-height: 40vh; }
   .rail { display: none; }
 }
+
+/* ---- logos, map, explore layout, theme ---- */
+.team-mark image { pointer-events: none; }
+.dot { cursor: pointer; }
+.explore-charts { display: flex; gap: 32px; align-items: flex-start; }
+.explore-charts .scatter { flex: 3; min-width: 0; }
+.explore-charts .region-map { flex: 2; min-width: 0; }
+@media (max-width: 899px) { .explore-charts { flex-direction: column; } .explore-charts > * { width: 100%; } }
+.region-map { position: relative; }
+.region-map svg { overflow: hidden; }
+.region-map .note { margin: 4px 0 0; min-height: 1.5em; }
+.region { stroke: var(--ground); stroke-width: 0.75; cursor: pointer; transition: opacity 400ms ease-out; }
+.region.hot { stroke: var(--ink); stroke-width: 2; }
+.your-region { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 6 3; pointer-events: none; }
+.map-context path { fill: var(--neutral); stroke: var(--rule); stroke-width: 0.5; }
+.map-lakes path { fill: var(--ground); stroke: none; pointer-events: none; }
+.tip-marks { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; max-width: 200px; }
+.region-map .tooltip { white-space: normal; min-width: 140px; }
+.team-link, .search-list li { gap: 8px; }
+.theme-toggle { white-space: nowrap; }

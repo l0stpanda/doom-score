@@ -1,18 +1,44 @@
-// Small shared marks: Monogram, ScoreBadge.
+// Small shared marks: TeamMark (logo on a disc, ringed by doom band), ScoreBadge.
+// The ring, not the logo, shows doom: band colour when scored, neutral gray when not, dashed for expansion teams.
+// The disc stays light in both themes so dark logos stay visible. Teams without a logo show their monogram instead.
+import { NEUTRAL } from '../config'
 import { copy } from '../copy'
 import type { Team } from '../model'
 import { useStore } from '../store'
 
-export function Monogram({ team, size = 32 }: { team: Team; size?: number }) {
-  // neutral: colour is reserved for doom; expansion teams get a dashed outline
+interface MarkProps {
+  team: Team
+  size: number
+}
+
+/** The mark inside an existing <svg>, centred on (0, 0). */
+export function TeamMarkG({ team, size, ring = 2 }: MarkProps & { ring?: number }) {
+  const { model } = useStore()
+  const s = model.score(team)
+  const r = size / 2 - ring / 2
+  const img = size * 0.64
   return (
-    <svg className="monogram" style={{ width: size, height: size }} viewBox="0 0 32 32" aria-hidden="true">
-      <circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" strokeWidth="1.2"
-        strokeDasharray={team.expansion ? '3 2' : undefined} />
-      <text x="16" y="16" textAnchor="middle" dominantBaseline="central" fontSize={team.monogram.length > 3 ? 8 : 10}
-        fontWeight="600" fill="currentColor">
-        {team.monogram}
-      </text>
+    <g className="team-mark">
+      <circle r={r} fill="var(--disc)" stroke={s === null ? NEUTRAL : model.band(s).color} strokeWidth={ring}
+        strokeDasharray={team.expansion ? `${ring * 1.6} ${ring}` : undefined} />
+      {team.logo ? (
+        <image href={team.logo} x={-img / 2} y={-img / 2} width={img} height={img} preserveAspectRatio="xMidYMid meet" />
+      ) : (
+        <text textAnchor="middle" dominantBaseline="central" fontSize={size * (team.monogram.length > 3 ? 0.22 : 0.28)}
+          fontWeight="700" fill="var(--disc-ink)">
+          {team.monogram}
+        </text>
+      )}
+    </g>
+  )
+}
+
+/** The mark as an inline element (lists, drawer, header). */
+export function TeamMark({ team, size }: MarkProps) {
+  return (
+    <svg className="team-mark-svg" style={{ width: size, height: size }} viewBox={`${-size / 2} ${-size / 2} ${size} ${size}`}
+      aria-hidden="true">
+      <TeamMarkG team={team} size={size} />
     </svg>
   )
 }

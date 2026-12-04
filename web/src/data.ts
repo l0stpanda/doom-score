@@ -1,4 +1,5 @@
 import { csvParse } from 'd3-dsv'
+import type { Topology } from 'topojson-specification'
 
 // ---- Ben's original loader (WNBA/PWHL file); kept so nothing that uses it breaks ----
 export type DoomRow = {
@@ -37,6 +38,8 @@ export interface SourceTexts {
   history?: string // doom_scores_mlb_nhl.csv
   comparables?: string // comparables_current.csv
   teams?: string // teams_current.csv
+  topo?: string // regions.topo.json (region shapes for the map)
+  logos?: string // logos.json: team_id -> /logos/<team_id>.svg|png (written by scripts/sync-data.mjs)
 }
 
 export interface Dataset {
@@ -45,6 +48,8 @@ export interface Dataset {
   history: Row[]
   comparables: Row[]
   registry: Row[]
+  logos: Record<string, string>
+  topo: Topology | null
 }
 
 const num = (v: string | undefined): number | null => (v === undefined || v === '' ? null : Number(v))
@@ -77,6 +82,8 @@ export function parseDataset(src: SourceTexts): Dataset {
     history: parse(src.history).rows,
     comparables: parse(src.comparables).rows,
     registry: parse(src.teams).rows,
+    logos: src.logos ? (JSON.parse(src.logos) as Record<string, string>) : {},
+    topo: src.topo ? (JSON.parse(src.topo) as Topology) : null,
   }
 }
 
@@ -90,11 +97,13 @@ async function text(path: string, required: boolean): Promise<string | undefined
 }
 
 export async function loadDataset(): Promise<Dataset> {
-  const [scores, history, comparables, teams] = await Promise.all([
+  const [scores, history, comparables, teams, logos, topo] = await Promise.all([
     text('/data/doom_scores_all_leagues.csv', true),
     text('/data/doom_scores_mlb_nhl.csv', false),
     text('/data/comparables_current.csv', false),
     text('/data/teams_current.csv', false),
+    text('/data/logos.json', false),
+    text('/data/regions.topo.json', false),
   ])
-  return parseDataset({ scores: scores!, history, comparables, teams })
+  return parseDataset({ scores: scores!, history, comparables, teams, logos, topo })
 }

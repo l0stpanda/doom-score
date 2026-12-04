@@ -13,6 +13,7 @@ export interface Team {
   expansion: boolean
   demo: boolean
   monogram: string
+  logo: string | null // served path; null = monogram on the same disc
   city: string | null
   regionId: string | null
   lat: number | null
@@ -66,6 +67,7 @@ function teamsFrom(ds: Dataset): Team[] {
       expansion: row?.expansion === true,
       demo: row?.demo === true,
       monogram: asStr(g?.monogram) ?? id.slice(id.indexOf('-') + 1).toUpperCase(),
+      logo: ds.logos[id] ?? null,
       city: asStr(g?.city),
       regionId: asStr(g?.region_id),
       lat: asNum(g?.lat),
@@ -187,9 +189,16 @@ export function makeModel(ds: Dataset, horizon: Horizon) {
     return best ?? teams.find((t) => score(t) !== null) ?? null
   }
 
+  // region names from the map file (a region without a shape keeps its id)
+  const regionNames = new Map<string, string>()
+  const geoms = (ds.topo?.objects.regions as { geometries?: { properties?: Record<string, string> }[] } | undefined)?.geometries
+  for (const g of geoms ?? []) if (g.properties?.region_id) regionNames.set(g.properties.region_id, g.properties.name ?? g.properties.region_id)
+
   return {
     horizon,
     teams,
+    topo: ds.topo,
+    regionName: (id: string) => regionNames.get(id) ?? id,
     leagues,
     byId,
     hasColumn: (c: string) => ds.scoreColumns.has(c),

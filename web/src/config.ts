@@ -24,14 +24,19 @@ export interface Band {
   label: string
   color: string
 }
-// open decision 3: score-based bands, one SD either side of average; colours are Ben's palette
+// open decision 3: score-based bands, one SD either side of average. Colours are CSS variables so they follow the
+// theme; the hex values (dark and light) live in index.css and are checked for contrast and colour blindness there.
 export const BANDS: Band[] = [
-  { min: 1, max: 15, key: 'safe', label: 'Safe', color: '#1c5cab' },
-  { min: 16, max: 49, key: 'safer', label: 'Safer than average', color: '#86b6ef' },
-  { min: 50, max: 84, key: 'worse', label: 'More doomed than average', color: '#f3a27f' },
-  { min: 85, max: 100, key: 'doomed', label: 'Doomed', color: '#c04a17' },
+  { min: 1, max: 15, key: 'safe', label: 'Safe', color: 'var(--band-safe)' },
+  { min: 16, max: 49, key: 'safer', label: 'Safer than average', color: 'var(--band-safer)' },
+  { min: 50, max: 84, key: 'worse', label: 'More doomed than average', color: 'var(--band-worse)' },
+  { min: 85, max: 100, key: 'doomed', label: 'Doomed', color: 'var(--band-doomed)' },
 ]
-export const NEUTRAL = '#f0efec'
+/** Team mark sizes (px): crowded charts, lists, drawer and team page header. */
+export const MARK = { chart: 20, list: 28, header: 56 } as const
+
+/** Ring colour for teams without a score. */
+export const NEUTRAL = 'var(--unscored)'
 
 export type QuadrantKey = 'doomedNow' | 'cliff' | 'rising' | 'contender'
 // working names; copy only, change freely
