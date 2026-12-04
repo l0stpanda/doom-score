@@ -52,10 +52,11 @@ describe.each(FIXTURES)('fixture %s', (_name, file, horizon) => {
 describe('M1 acceptance', () => {
   it('lists NBA and NFL teams as not scored, with their league chips marked', () => {
     render(<App dataset={dataset('scores_real.csv')} path="/" />)
-    expect(screen.getByRole('button', { name: /NBA\s*· not scored yet/ })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /NFL\s*· not scored yet/ })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /WNBA\s*· current season/ })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /^MLB$/ })).toBeTruthy()
+    const ex = within(document.getElementById('explore')!)
+    expect(ex.getByRole('button', { name: /NBA\s*· not scored yet/ })).toBeTruthy()
+    expect(ex.getByRole('button', { name: /NFL\s*· not scored yet/ })).toBeTruthy()
+    expect(ex.getByRole('button', { name: /WNBA\s*· current season/ })).toBeTruthy()
+    expect(ex.getByRole('button', { name: /^MLB$/ })).toBeTruthy()
     expect(screen.getAllByText('Not scored yet').length).toBeGreaterThanOrEqual(62)
   })
 
@@ -81,12 +82,71 @@ describe('M1 acceptance', () => {
 
   it('search finds a not-scored team by city', () => {
     render(<App dataset={dataset('scores_real.csv')} path="/" />)
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Green Bay' } })
+    fireEvent.change(within(screen.getByRole('banner')).getByRole('combobox'), { target: { value: 'Green Bay' } })
     expect(screen.getByRole('option', { name: /Green Bay Packers/ })).toBeTruthy()
   })
 
   it('the drive pillars sum to the score shown', () => {
     render(<App dataset={dataset('scores_real.csv')} path="/team/MLB-colorado-rockies" />)
-    expect(screen.getByText('= 96')).toBeTruthy()
+    expect(screen.getByText('Together these give a score of 96')).toBeTruthy()
+  })
+})
+
+const storyStage = () => within(document.querySelector('.story .stage') as HTMLElement)
+const pickInStory = (q: string, option: RegExp) => {
+  fireEvent.change(storyStage().getByRole('combobox'), { target: { value: q } })
+  fireEvent.mouseDown(storyStage().getByRole('option', { name: option }))
+}
+const rail = () => within(screen.getByRole('navigation', { name: 'Sections' }))
+
+describe('M2 story', () => {
+  it('renders every section and a rail dot for each, with no console errors', () => {
+    render(<App dataset={dataset('scores_real.csv')} path="/" />)
+    for (const id of ['pick', 'score', 'quadrants', 'why', 'explore']) expect(document.getElementById(id)).toBeTruthy()
+    expect(rail().getAllByRole('link').length).toBe(5)
+    expect(rail().getByRole('link', { name: 'Pick a team' }).getAttribute('aria-current')).toBe('step')
+    expect(errors).toEqual([])
+  })
+
+  it('a #hash opens the story at that section', () => {
+    window.history.replaceState(null, '', '/#why')
+    render(<App dataset={dataset('scores_real.csv')} path="/" />)
+    expect(rail().getByRole('link', { name: 'Why' }).getAttribute('aria-current')).toBe('step')
+    expect(storyStage().getByText(/^Together these give a score of \d+$/)).toBeTruthy()
+    expect(window.location.hash).toBe('#why')
+    expect(errors).toEqual([])
+  })
+
+  it('picking a team tells its story', () => {
+    render(<App dataset={dataset('scores_real.csv')} path="/" />)
+    pickInStory('Rockies', /Colorado Rockies/)
+    expect(screen.getByRole('heading', { name: /^Colorado Rockies: 96, / })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: /^Colorado Rockies is / })).toBeTruthy()
+  })
+
+  it('a league chip lists that league in the story search', () => {
+    render(<App dataset={dataset('scores_real.csv')} path="/" />)
+    fireEvent.click(storyStage().getByRole('button', { name: /^PWHL/ }))
+    const opts = storyStage().getAllByRole('option')
+    expect(opts.length).toBe(12)
+    expect(opts.every((o) => o.textContent!.includes('PWHL'))).toBe(true)
+  })
+
+  it('a not-scored team falls back to the featured team, with a note', () => {
+    render(<App dataset={dataset('scores_real.csv')} path="/" />)
+    pickInStory('Green Bay', /Green Bay Packers/)
+    expect(screen.getByText(/^Green Bay Packers isn’t scored yet, so here’s /)).toBeTruthy()
+  })
+
+  it('skip picks the featured team', () => {
+    render(<App dataset={dataset('scores_real.csv')} path="/" />)
+    fireEvent.click(screen.getByRole('button', { name: /Skip/ }))
+    expect(screen.getAllByRole('heading', { level: 2 }).some((h) => / is Fool’s gold$/.test(h.textContent!))).toBe(true)
+  })
+
+  it('a rail dot moves the section and the hash', () => {
+    render(<App dataset={dataset('scores_real.csv')} path="/" />)
+    fireEvent.click(rail().getByRole('link', { name: 'Four kinds of team' }))
+    expect(window.location.hash).toBe('#quadrants')
   })
 })

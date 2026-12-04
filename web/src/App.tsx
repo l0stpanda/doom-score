@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Explore } from './components/Explore'
 import { Search } from './components/Search'
+import { Story, STORY_SECTIONS } from './components/Story'
 import { TeamPanel } from './components/TeamPanel'
 import { HORIZON, type Horizon } from './config'
 import { copy } from './copy'
@@ -8,12 +9,30 @@ import { loadDataset, type Dataset } from './data'
 import { makeModel } from './model'
 import { StoreProvider, useStore } from './store'
 
-function Header() {
+const RAIL = [...STORY_SECTIONS.map((s) => s.id), 'explore']
+const jump = (id: string) => document.getElementById(id)?.scrollIntoView?.({ behavior: 'smooth' })
+
+/** Section dots: where you are in the story, and a way to jump. */
+function Rail() {
+  const { sel, dispatch } = useStore()
+  return (
+    <nav className="rail" aria-label="Sections">
+      {RAIL.map((id) => (
+        <a key={id} href={`#${id}`} aria-label={copy.rail[id]} title={copy.rail[id]}
+          aria-current={sel.section === id ? 'step' : undefined}
+          onClick={(e) => { e.preventDefault(); dispatch({ type: 'section', id }); jump(id) }} />
+      ))}
+    </nav>
+  )
+}
+
+function Header({ home }: { home: boolean }) {
   const { model } = useStore()
   return (
     <header className="site-header">
       <a href="/" className="wordmark">{copy.wordmark}</a>
-      <Search onPick={() => document.getElementById('explore')?.scrollIntoView?.({ behavior: 'smooth' })} />
+      {home && <Rail />}
+      <Search />
       <span className="outlook-label">{copy.outlook(model.horizon)}</span>
       <a href="/#explore" className="link">{copy.exploreLink}</a>
     </header>
@@ -31,8 +50,15 @@ function TeamPage({ id }: { id: string }) {
 }
 
 function Home() {
+  const { sel } = useStore()
+  // arriving with #section: jump there once the page has laid out
+  useEffect(() => {
+    if (sel.section !== 'pick') document.getElementById(sel.section)?.scrollIntoView?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   return (
     <main>
+      <Story />
       <Explore />
     </main>
   )
@@ -42,7 +68,7 @@ function Routes({ path }: { path: string }) {
   const m = path.match(/^\/team\/([^/]+)\/?$/)
   return (
     <>
-      <Header />
+      <Header home={!m} />
       {m ? <TeamPage id={decodeURIComponent(m[1])} /> : <Home />}
     </>
   )

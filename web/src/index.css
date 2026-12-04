@@ -75,7 +75,7 @@ svg.monogram { display: inline-block; vertical-align: middle; }
 .tick-label, .axis-title { font-size: 13px; fill: var(--muted-ink); }
 .quadrant-label { font-size: 12px; fill: var(--muted-ink); }
 .direct-label { font-size: 13px; font-weight: 600; fill: var(--ink); }
-.mark { cursor: pointer; transition: opacity 400ms ease-out; }
+.mark { cursor: pointer; }
 .mark.muted { opacity: 0.35; }
 .mark.dim { opacity: 0.15; }
 .ring { fill: none; stroke: var(--ink); stroke-width: 2; pointer-events: none; }
@@ -152,4 +152,39 @@ circle.hovered { stroke: var(--ink); stroke-width: 1; }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+
+/* ---- M2: story ---- */
+.rail { display: flex; gap: 10px; align-items: center; }
+.rail a { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--ink); }
+.rail a[aria-current='step'] { background: var(--ink); }
+.rail a:hover { background: var(--muted-ink); }
+
+.story { display: grid; grid-template-columns: 38% 1fr; gap: 48px; }
+.steps section { scroll-margin-top: 64px; }
+.step { min-height: 80vh; display: flex; flex-direction: column; justify-content: center; max-width: 440px; }
+.steps section:first-child .step:first-child { min-height: calc(100vh - 64px); }
+.step .lede { font-size: 18px; margin: 0; }
+.stage { position: sticky; top: 64px; height: calc(100vh - 64px); display: flex; align-items: center; }
+.stage-inner { width: 100%; }
+.stage-pick { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
+.search.large input { font-size: 18px; width: min(420px, 100%); padding: 10px 12px; }
+.search.large .search-list { max-height: 320px; overflow-y: auto; min-width: min(420px, 100%); }
+.stage-why .pillars { max-width: 560px; }
+
+g.dot { transition: transform 400ms ease-out, opacity 400ms ease-out; }
+.fade { transition: opacity 400ms ease-out; }
+.ring.pulse { animation: pulse 1.6s ease-out 2; transform-box: fill-box; transform-origin: center; }
+@keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.4); opacity: 0.4; } 100% { transform: scale(1); } }
+
+@media (max-width: 1023px) {
+  .stage {
+    top: 56px; height: 55vh; z-index: 5; background: var(--ground); margin: 0 -16px; padding: 0 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+  /* stage sits above the text on phones */
+  .story { display: flex; flex-direction: column-reverse; }
+  .step { min-height: 60vh; }
+  .steps section:first-child .step:first-child { min-height: 40vh; }
+  .rail { display: none; }
 }

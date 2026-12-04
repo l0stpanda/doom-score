@@ -4,7 +4,9 @@ import { copy } from '../copy'
 import type { Team } from '../model'
 import { useStore } from '../store'
 
-export function LeagueStrip({ league, focus, mini = false }: { league: string; focus: Team | null; mini?: boolean }) {
+interface Props { league: string; focus: Team | null; mini?: boolean; onPick?: (t: Team) => void }
+
+export function LeagueStrip({ league, focus, mini = false, onPick }: Props) {
   const { model, sel, dispatch } = useStore()
   const W = 600
   const r = mini ? 4 : 6
@@ -42,7 +44,7 @@ export function LeagueStrip({ league, focus, mini = false }: { league: string; f
         return (
           <g key={d.t.id} className="mark" onMouseEnter={() => dispatch({ type: 'hover', id: d.t.id })}
             onMouseLeave={() => dispatch({ type: 'hover', id: null })}
-            onClick={() => dispatch({ type: 'select', id: d.t.id })}>
+            onClick={() => (onPick ? onPick(d.t) : dispatch({ type: 'select', id: d.t.id }))}>
             <title>{`${d.t.name}: ${d.s}, ${b.label}`}</title>
             <circle cx={x(d.s)} cy={cy} r={isFocus ? r + 3 : r}
               fill={d.t.expansion ? 'var(--ground)' : b.color} stroke={d.t.expansion ? b.color : 'none'} strokeWidth={1.5}

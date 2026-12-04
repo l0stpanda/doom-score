@@ -8,6 +8,7 @@ export interface Selection {
   leagues: Set<string> // empty = all leagues
   region: string | null
   yourTeam: string | null
+  section: string // story section in view (drives the progress rail and the URL hash)
 }
 
 type Action =
@@ -17,6 +18,7 @@ type Action =
   | { type: 'clearFilters' }
   | { type: 'region'; id: string | null }
   | { type: 'yourTeam'; id: string | null }
+  | { type: 'section'; id: string }
 
 function reducer(s: Selection, a: Action): Selection {
   switch (a.type) {
@@ -36,6 +38,8 @@ function reducer(s: Selection, a: Action): Selection {
       return { ...s, region: a.id }
     case 'yourTeam':
       return { ...s, yourTeam: a.id }
+    case 'section':
+      return s.section === a.id ? s : { ...s, section: a.id }
   }
 }
 
@@ -56,7 +60,8 @@ function teamFromUrl(model: Model): string | null {
 export function StoreProvider({ model, children }: { model: Model; children: ReactNode }) {
   const [sel, dispatch] = useReducer(reducer, model, (m): Selection => {
     const id = teamFromUrl(m)
-    return { selected: id, hovered: null, leagues: new Set(), region: null, yourTeam: id }
+    const hash = typeof window === 'undefined' ? '' : window.location.hash.slice(1)
+    return { selected: id, hovered: null, leagues: new Set(), region: null, yourTeam: id, section: hash || 'pick' }
   })
 
   // ?team=<team_id> follows the selected team
@@ -66,6 +71,14 @@ export function StoreProvider({ model, children }: { model: Model; children: Rea
     else url.searchParams.delete('team')
     if (url.href !== window.location.href) window.history.replaceState(null, '', url)
   }, [sel.selected])
+
+  // #section follows the story section in view (not on team pages)
+  useEffect(() => {
+    if (window.location.pathname.startsWith('/team/')) return
+    const url = new URL(window.location.href)
+    url.hash = sel.section === 'pick' ? '' : sel.section
+    if (url.href !== window.location.href) window.history.replaceState(null, '', url)
+  }, [sel.section])
 
   const value = useMemo(() => ({ model, sel, dispatch }), [model, sel])
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
