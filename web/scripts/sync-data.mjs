@@ -1,5 +1,6 @@
 // Copies model outputs from the repo into public/data so the site always
-// serves the latest CSVs. Runs automatically before `dev` and `build`.
+// serves the latest files. Runs automatically before `dev` and `build`.
+// Columns and meaning: ADAM-DATA/docs/FRONTEND_DATA.md
 import { copyFileSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -8,7 +9,14 @@ const here = dirname(fileURLToPath(import.meta.url))
 const repoRoot = resolve(here, '../..')
 const outDir = resolve(here, '../public/data')
 
-const files = ['BEN-MODELS/doom_scores_current.csv']
+const files = [
+  'BEN-MODELS/doom_scores_current.csv',
+  'ADAM-DATA/exports/doom_scores_all_leagues.csv', // every scored team, current season (main file)
+  'ADAM-DATA/exports/doom_scores_mlb_nhl.csv', // history: every past season, predicted vs actual
+  'ADAM-DATA/exports/comparables_current.csv', // 3 similar past team-seasons per team
+  'ADAM-DATA/exports/teams_current.csv', // registry: city, region, monogram, lat/lon
+  'ADAM-DATA/map/data/regions.topo.json', // region shapes
+]
 
 mkdirSync(outDir, { recursive: true })
 for (const f of files) {

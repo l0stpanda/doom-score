@@ -207,7 +207,8 @@ def all_leagues(P):
     ben = pd.DataFrame({
         "league": B.league, "team_id": B.team_id, "team_name": B.team_name, "season": B.season.astype(str),
         "source": "Ben", "expansion": B.expansion, "last_season_win_pct": B.last_season_win_pct,
-        "standing_pct": B.groupby("league").last_season_win_pct.transform(lpct).round(1),
+        # expansion teams have no record: placed by the record Ben's model assumed for them (tagged on the site)
+        "standing_pct": B.last_season_win_pct.fillna(B.estimated_win_pct).groupby(B.league).transform(lpct).round(1),
         "doom_score_3yr": np.nan, "score_3yr_lo80": np.nan, "score_3yr_hi80": np.nan, "doom_score_1yr": B.doom_score})
     for p in PILLARS:
         ben["stand_" + p] = B["stand_" + p]
@@ -221,7 +222,39 @@ def all_leagues(P):
     return out.sort_values(["league", "doom_score_1yr"], ascending=[True, False])
 
 
-DIV = LinearSegmentedColormap.from_list("div", ["#1c5cab", "#86b6ef", "#f0efec", "#f3a27f", "#c04a17"])  # Ben's palette
+def teams_current():
+    """Site registry: latest season per franchise from the map registry (no quoted fields; ~150 rows)."""
+    R = pd.read_csv(os.path.join(ROOT, "map", "data", "team_registry.csv"))
+    R = R[R.season == R.groupby("league").season.transform("max")]
+    out = pd.DataFrame({"league": R.league, "team_id": R.league + "-" + R.franchise_id, "team_name": R.team,
+                        "city": R.metro, "region_id": R.region_id, "lat": R.lat, "lon": R.lon, "monogram": R.monogram})
+    assert not out.astype(str).apply(lambda c: c.str.contains(",|\"")).any().any(), "a field contains a comma or quote"
+    return out.sort_values(["league", "team_name"])
+
+
+def comparables_current(P):
+    """The current season's 3 comparables per MLB/NHL team, with what happened to them on the 1-100 scale."""
+    C = pd.read_csv(os.path.join(DATA, "comparables.csv"))
+    C = C[C.season_start_year == C.groupby("league").season_start_year.transform("max")]
+    # what happened, for every season (comparables reach back before the backtest): same 1-100 transform
+    from src import pipeline as bt
+    df = bt.load()[KEY + [bt.Y_REG, "y_pct_t1"]].copy()
+    df["actual_doom_1yr"] = 100 - df.y_pct_t1
+    df["actual_score"] = np.where(df[bt.Y_REG].notna(), to_score(season_z(df, bt.Y_REG)[0]), np.nan)
+    df["actual_score_1yr"] = np.where(df.actual_doom_1yr.notna(), to_score(season_z(df, "actual_doom_1yr")[0]), np.nan)
+    A = df[KEY + ["actual_score", "actual_score_1yr"]].rename(
+        columns={"season_start_year": "comp_season", "franchise_id": "comp_franchise_id"})
+    C = C.merge(A, on=["league", "comp_season", "comp_franchise_id"], how="left")
+    return pd.DataFrame({
+        "team_id": C.league + "-" + C.franchise_id, "comp_rank": C.comp_rank,
+        "comp_team_id": C.league + "-" + C.comp_franchise_id, "comp_team": C.comp_team,
+        "comp_season": [season_label(lg, t) for lg, t in zip(C.league, C.comp_season)],
+        "comp_standing_pct": C.comp_win_pct_percentile.round(1),
+        "comp_actual_score_1yr": C.actual_score_1yr.astype("Int64"),
+        "comp_actual_score_3yr": C.actual_score.astype("Int64")}).sort_values(["team_id", "comp_rank"])
+
+
+DIV =LinearSegmentedColormap.from_list("div", ["#1c5cab", "#86b6ef", "#f0efec", "#f3a27f", "#c04a17"])  # Ben's palette
 
 
 def pillar_figure(P, W, lg, t, prefix, what):
@@ -273,6 +306,8 @@ def main():
     ben_format(P).to_csv(os.path.join(EXPORTS, "doom_scores_mlb_nhl.csv"), index=False, lineterminator="\n")
     all_leagues(P).to_csv(os.path.join(EXPORTS, "doom_scores_all_leagues.csv"), index=False, lineterminator="\n")
     W.round(3).to_csv(os.path.join(EXPORTS, "pillar_weights_mlb_nhl.csv"), lineterminator="\n")
+    teams_current().to_csv(os.path.join(EXPORTS, "teams_current.csv"), index=False, lineterminator="\n")
+    comparables_current(P).to_csv(os.path.join(EXPORTS, "comparables_current.csv"), index=False, lineterminator="\n")
     print(f"[ok] {len(P)} rows; pillar shares of the 3-season score:\n{(W * 100).round(0).to_string()}")
     for lg, g in P.groupby("league"):
         t = int(g.season_start_year.max())

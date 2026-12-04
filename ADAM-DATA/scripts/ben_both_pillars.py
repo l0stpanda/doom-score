@@ -62,11 +62,14 @@ def main():
         has = X[fs].notna().any(axis=1)
         res["drive_" + p] = ((part - part.groupby(lg).transform("mean")) / sd).where(has)
     res["z"] = z
+    # expansion teams: the record Ben's model assumed (average debut of past expansion teams in the league)
+    res["estimated_win_pct"] = N.prev_win_pct.where(N.expansion).round(3)
     total = res[["drive_" + p for p in PILLARS]].sum(axis=1)
     assert np.allclose(total, z, atol=1e-9), "drive pillars do not add up to z"
 
     final = published.rename(columns={p: "stand_" + p for p in PILLARS}).merge(res, on=["league", "team_id"])
-    final = final[["league", "team_id", "team_name", "season", "doom_score", "last_season_win_pct", "expansion", "z"]
+    final = final[["league", "team_id", "team_name", "season", "doom_score", "last_season_win_pct", "expansion",
+                   "estimated_win_pct", "z"]
                   + ["stand_" + p for p in PILLARS] + ["drive_" + p for p in PILLARS]]
     final.round(3).to_csv(OUT, index=False, lineterminator="\n")
     pw = (W.groupby(W.index.map(lambda f: SPEC[f][0])).sum()).reindex(PILLARS)
