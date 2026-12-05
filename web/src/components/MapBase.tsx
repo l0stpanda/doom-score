@@ -58,6 +58,7 @@ export function MapBase({ W, H, layout, rowHeight, cam, animate, teams, active, 
   const canvas = useRef<HTMLCanvasElement>(null)
   const gBelow = useRef<SVGGElement>(null)
   const gAbove = useRef<SVGGElement>(null)
+  const gDots = useRef<SVGGElement>(null)
   const shapes = mapShapes(model.topo)
   const live = useRef<Camera>(cam)
   const [settled, setSettled] = useState<Camera>(cam) // where the camera came to rest (tooltips, paints)
@@ -74,6 +75,17 @@ export function MapBase({ W, H, layout, rowHeight, cam, animate, teams, active, 
       regions: new Map(shapes.regions.map((f) => [f.properties.region_id, path(f) ?? ''])),
     }
   }, [base, shapes])
+
+  // a small white dot at every visible team's real spot, at every zoom (moved by the camera, kept the same size)
+  const dots = useMemo(
+    () =>
+      teams.flatMap((t) => {
+        const p = t.lat !== null && t.lon !== null ? base([t.lon, t.lat]) : null
+        return p ? [{ id: t.id, x: p[0], y: p[1] }] : []
+      }),
+    [teams, base],
+  )
+  const dotAt = (c: Camera, x: number, y: number) => `translate(${c.x + c.k * x} ${c.y + c.k * y})`
 
   const heatTeams = useMemo(
     () =>
@@ -96,6 +108,8 @@ export function MapBase({ W, H, layout, rowHeight, cam, animate, teams, active, 
       const t = transformOf(c)
       gBelow.current?.setAttribute('transform', t)
       gAbove.current?.setAttribute('transform', t)
+      const g = gDots.current
+      if (g) for (const el of g.children) el.setAttribute('transform', dotAt(c, Number(el.getAttribute('data-x')), Number(el.getAttribute('data-y'))))
       const cv = canvas.current
       const ctx = cv?.getContext?.('2d')
       if (!cv || !ctx) return
@@ -120,7 +134,7 @@ export function MapBase({ W, H, layout, rowHeight, cam, animate, teams, active, 
       }
     }
     draw.current(live.current) // the stage or the outlines changed: same camera, drawn again
-  }, [set, cw, ch, dpr, d])
+  }, [set, cw, ch, dpr, d, dots])
 
   // glide (or jump) to the camera asked for
   const camKey = cameraKey(cam)
@@ -225,6 +239,9 @@ export function MapBase({ W, H, layout, rowHeight, cam, animate, teams, active, 
               </path>
             )
           })}
+        </g>
+        <g ref={gDots} className="map-dots">
+          {dots.map((p) => <circle key={p.id} r={2.5} data-x={p.x} data-y={p.y} transform={dotAt(settled, p.x, p.y)} />)}
         </g>
       </svg>
       {showRow && layout.row && <span className="map-row-label layer-late" style={{ top: layout.row.top - 4 }}>{copy.rows[layout.row.label]}</span>}

@@ -220,6 +220,8 @@ main.home { max-width: none; padding: 0; }
 .leaders { position: absolute; inset: 0; pointer-events: none; transition: opacity 200ms ease-out 100ms; }
 .leaders.moving { opacity: 0; transition: none; }
 .leaders line { stroke: #f2f0ec; stroke-opacity: 0.75; stroke-width: 1.25; }
+.map-dots { pointer-events: none; }
+.map-dots circle { fill: #ffffff; stroke: #121418; stroke-width: 1; }
 .leaders circle { fill: #ffffff; stroke: #121418; stroke-width: 1.25; }
 .region.focus { stroke: var(--ink); stroke-width: 2; cursor: default; }
 /* no browser focus ring: on an SVG path it draws a box around the bounding box; keyboard focus gets a stroke on the shape instead */
