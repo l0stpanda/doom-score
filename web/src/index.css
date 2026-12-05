@@ -215,10 +215,6 @@ main.home { max-width: none; padding: 0; }
 .stage-layer > svg, .map-base, .map-base > svg, .map-heat { position: absolute; inset: 0; display: block; }
 .map-base { background: var(--map-water); }
 .map-base > svg, .map-heat { overflow: hidden; }
-/* the map takes pinch and drag itself, so the page never zooms or scrolls under it */
-.stage[data-view='map'] { touch-action: none; }
-.stage.gesturing .mark-btn { transition: none !important; }
-.stage.gesturing .tooltip, .stage.gesturing .leaders { visibility: hidden; }
 .map-context path, .map-lakes path, .region { vector-effect: non-scaling-stroke; }
 /* leader lines: from each spread-out mark back to a dot at the team's real spot (drawn once the camera rests) */
 .leaders { position: absolute; inset: 0; pointer-events: none; transition: opacity 200ms ease-out 100ms; }
@@ -226,7 +222,9 @@ main.home { max-width: none; padding: 0; }
 .leaders line { stroke: #f2f0ec; stroke-opacity: 0.75; stroke-width: 1.25; }
 .leaders circle { fill: #ffffff; stroke: #121418; stroke-width: 1.25; }
 .region.focus { stroke: var(--ink); stroke-width: 2; cursor: default; }
-.region:focus-visible { outline: none; stroke: var(--ink); stroke-width: 3; }
+/* no browser focus ring: on an SVG path it draws a box around the bounding box; keyboard focus gets a stroke on the shape instead */
+.region:focus { outline: none; }
+.region:focus-visible { stroke: var(--ink); stroke-width: 3; }
 .map-crumb {
   position: absolute; top: 12px; left: 16px; z-index: 5; display: flex; gap: 8px; align-items: center; font-size: 13px;
   padding: 4px 10px; border-radius: 6px; background: color-mix(in srgb, var(--ground) 80%, transparent);

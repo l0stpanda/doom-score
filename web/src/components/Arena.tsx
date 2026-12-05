@@ -5,23 +5,19 @@
 // card, screen-reader labels. M / C switch modes.
 // Map mode starts with no teams on it, only the heat surface and the regions: a selected team (and a storyline's teams)
 // come through; clicking a region zooms the camera in and its teams appear, twice the size, spread evenly where they
-// crowd, each with a line to a dot at its real spot. Esc (or the breadcrumb) zooms back out. Pinch (trackpad or touch)
-// and drag move the map's camera only, never the page. The region stays the filter in Chart mode.
-import { geoContains, geoPath } from 'd3-geo'
+// crowd, each with a line to a dot at its real spot. Esc (or the breadcrumb) zooms back out. The region stays the
+// filter in Chart mode.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { MARK } from '../config'
 import { copy } from '../copy'
 import { useReducedMotion, useShowHint, useSize, useStoryTeams, useVisibleTeams } from '../hooks'
-import {
-  cameraKey, chartLayout, clampCamera, LEVEL_IN, LEVEL_OUT, mapLayout, mapProjection, mapRowHeight, regionCamera, WHOLE_MAP,
-  zoomAbout, type Camera, type Pos,
-} from '../layout'
+import { cameraKey, chartLayout, mapLayout, mapRowHeight, regionCamera, WHOLE_MAP, type Pos } from '../layout'
 import type { Team } from '../model'
 import { mapShapes, regionStats } from '../regions'
 import { useStore } from '../store'
 import { withTransition } from '../transition'
 import { ChartBase } from './ChartBase'
-import { MapBase, ZOOM_MS, type MapCtrl } from './MapBase'
+import { MapBase, ZOOM_MS } from './MapBase'
 import { TeamMark } from './marks'
 import { TeamCard } from './TeamCard'
 
@@ -36,11 +32,6 @@ function markLabel(t: Team, score: number | null, band: string | null): string {
   return score === null ? `${t.name}, ${t.league}, ${copy.notScored.toLowerCase()}` : `${t.name}, ${t.league}, doom ${score}, ${band!.toLowerCase()}`
 }
 
-/** How long after the last pinch or scroll step the map settles (lays the marks out again, picks the region). */
-const SETTLE_MS = 160
-/** A press that moves further than this is a drag, not a click. */
-const DRAG_PX = 5
-
 export function Arena() {
   const { model, sel, dispatch } = useStore()
   const [box, W, H] = useSize<HTMLDivElement>(1200, 680)
@@ -49,15 +40,14 @@ export function Arena() {
   const visibleIds = useMemo(() => new Set(visible.map((t) => t.id)), [visible])
   const size = sel.leagues.size === 1 ? MARK.list : MARK.chart
   const chart = useMemo(() => chartLayout(model, visible, W, H, size), [model, visible, W, H, size])
-  // the map camera: where a pinch or drag left it, else framed on the region picked, else the whole map
+  // the map camera: framed on the region picked, else the whole map
   const rowH = useMemo(() => mapRowHeight(visible, W, size), [visible, W, size])
   const shapes = mapShapes(model.topo)
   const cam = useMemo(() => {
-    if (sel.camera) return sel.camera
     if (!sel.region) return WHOLE_MAP
     const shape = shapes?.regions.find((f) => f.properties.region_id === sel.region)
     return regionCamera(W, H, rowH, visible.filter((t) => t.regionId === sel.region), shape)
-  }, [sel.camera, sel.region, shapes, W, H, rowH, visible])
+  }, [sel.region, shapes, W, H, rowH, visible])
   // zoomed in: marks twice the size, crowds spread evenly with lines to their real spots
   const zoomedIn = sel.region !== null
   const mapSize = zoomedIn ? size * 2 : size
@@ -84,161 +74,11 @@ export function Arena() {
       if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return
       if (e.key === 'm' || e.key === 'M') dispatch({ type: 'view', view: 'map' })
       if (e.key === 'c' || e.key === 'C') dispatch({ type: 'view', view: 'chart' })
-      if (e.key === 'Escape' && !sel.selected && (sel.region || sel.camera)) dispatch({ type: 'region', id: null })
+      if (e.key === 'Escape' && !sel.selected && sel.region) dispatch({ type: 'region', id: null })
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [dispatch, sel.selected, sel.region, sel.camera])
-
-  // ---- pinch, trackpad and drag move the map camera (never the page) ----
-  const ctrl = useRef<MapCtrl | null>(null)
-  const now = useRef({ cam, W, H, rowH, region: sel.region, view: sel.view })
-  useEffect(() => {
-    now.current = { cam, W, H, rowH, region: sel.region, view: sel.view }
-  })
-  useEffect(() => {
-    const el = box.current
-    if (!el) return
-    let settle = 0
-    let suppressClick = false
-    const pts = new Map<number, [number, number]>()
-    let start: { cam: Camera; pts: [number, number][] } | null = null
-    let dragging = false
-    const local = (e: { clientX: number; clientY: number }): [number, number] => {
-      const r = el.getBoundingClientRect()
-      return [e.clientX - r.left, e.clientY - r.top]
-    }
-    // marks follow the camera between layouts: scaled positions, same size
-    const follow = (c: Camera) => {
-      const from = now.current.cam
-      const f = c.k / from.k
-      for (const m of el.querySelectorAll<HTMLElement>('.mark-btn[data-on="map"]')) {
-        const x = Number(m.dataset.x)
-        const y = Number(m.dataset.y)
-        const s = Number(m.dataset.s)
-        const nx = m.dataset.row ? x : c.x + f * (x - from.x)
-        const ny = m.dataset.row ? y : c.y + f * (y - from.y)
-        m.style.transform = `translate(${nx - s / 2}px, ${ny - s / 2}px)`
-      }
-    }
-    const move = (c: Camera) => {
-      const { W, H, rowH } = now.current
-      const next = clampCamera(c, W, H - rowH)
-      el.classList.add('gesturing')
-      ctrl.current?.apply(next)
-      follow(next)
-      window.clearTimeout(settle)
-      settle = window.setTimeout(commit, SETTLE_MS)
-    }
-    // when the gesture rests: zoomed far enough in, the region at the centre is the one on show
-    const commit = () => {
-      window.clearTimeout(settle)
-      const c = ctrl.current?.live()
-      el.classList.remove('gesturing')
-      if (!c) return
-      const { W, H, rowH, region } = now.current
-      let next = region
-      if (c.k >= LEVEL_IN) next = regionAt(c, W, H, rowH) ?? region
-      else if (c.k < LEVEL_OUT) next = null
-      dispatch({ type: 'camera', camera: c.k <= 1.02 ? null : c, region: next })
-    }
-    const onWheel = (e: WheelEvent) => {
-      if (now.current.view !== 'map') return
-      const live = ctrl.current?.live() ?? WHOLE_MAP
-      const [px, py] = local(e)
-      if (e.ctrlKey || e.metaKey) {
-        // a trackpad pinch (browsers send it as a ctrl + wheel): zoom the map, not the page
-        e.preventDefault()
-        const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY
-        move(zoomAbout(live, Math.exp(-Math.max(-60, Math.min(60, d)) * 0.012), px, py))
-      } else if (live.k > 1.001) {
-        // zoomed in: two-finger scroll pans the map
-        e.preventDefault()
-        const k = e.deltaMode === 1 ? 16 : 1
-        move({ ...live, x: live.x - e.deltaX * k, y: live.y - e.deltaY * k })
-      }
-    }
-    const onDown = (e: PointerEvent) => {
-      if (now.current.view !== 'map' || (e.pointerType === 'mouse' && e.button !== 0)) return
-      pts.set(e.pointerId, local(e))
-      start = { cam: ctrl.current?.live() ?? WHOLE_MAP, pts: [...pts.values()] }
-      dragging = false
-    }
-    const onMove = (e: PointerEvent) => {
-      if (!pts.has(e.pointerId) || !start) return
-      pts.set(e.pointerId, local(e))
-      const p = [...pts.values()]
-      if (p.length >= 2 && start.pts.length >= 2) {
-        const d0 = Math.hypot(start.pts[0][0] - start.pts[1][0], start.pts[0][1] - start.pts[1][1]) || 1
-        const d1 = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1])
-        const m0 = [(start.pts[0][0] + start.pts[1][0]) / 2, (start.pts[0][1] + start.pts[1][1]) / 2]
-        const m1 = [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2]
-        const z = zoomAbout(start.cam, d1 / d0, m0[0], m0[1])
-        dragging = true
-        move({ ...z, x: z.x + m1[0] - m0[0], y: z.y + m1[1] - m0[1] })
-      } else if (p.length === 1 && start.cam.k > 1.001) {
-        const dx = p[0][0] - start.pts[0][0]
-        const dy = p[0][1] - start.pts[0][1]
-        if (!dragging && Math.hypot(dx, dy) < DRAG_PX) return
-        if (!dragging) el.setPointerCapture?.(e.pointerId)
-        dragging = true
-        move({ ...start.cam, x: start.cam.x + dx, y: start.cam.y + dy })
-      }
-    }
-    const onUp = (e: PointerEvent) => {
-      if (!pts.delete(e.pointerId)) return
-      if (dragging) {
-        suppressClick = true
-        commit()
-      }
-      // a lifted finger: the other one (if any) carries on from here
-      start = pts.size ? { cam: ctrl.current?.live() ?? WHOLE_MAP, pts: [...pts.values()] } : null
-      if (!pts.size) dragging = false
-    }
-    const onClick = (e: MouseEvent) => {
-      if (!suppressClick) return
-      suppressClick = false
-      e.stopPropagation()
-      e.preventDefault()
-    }
-    el.addEventListener('wheel', onWheel, { passive: false })
-    el.addEventListener('pointerdown', onDown)
-    el.addEventListener('pointermove', onMove)
-    el.addEventListener('pointerup', onUp)
-    el.addEventListener('pointercancel', onUp)
-    el.addEventListener('click', onClick, true)
-    return () => {
-      window.clearTimeout(settle)
-      el.removeEventListener('wheel', onWheel)
-      el.removeEventListener('pointerdown', onDown)
-      el.removeEventListener('pointermove', onMove)
-      el.removeEventListener('pointerup', onUp)
-      el.removeEventListener('pointercancel', onUp)
-      el.removeEventListener('click', onClick, true)
-    }
-  }, [box, dispatch]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  /** The region under the middle of the map at camera c (over water: the region whose centre is nearest). */
-  function regionAt(c: Camera, W: number, H: number, rowH: number): string | null {
-    if (!shapes) return null
-    const proj = mapProjection(W, H, rowH)
-    const mid: [number, number] = [(W / 2 - c.x) / c.k, ((H - rowH) / 2 - c.y) / c.k]
-    const ll = proj.invert?.(mid)
-    const hit = ll ? shapes.regions.find((f) => geoContains(f, ll)) : undefined
-    if (hit) return hit.properties.region_id
-    const path = geoPath(proj)
-    let best: string | null = null
-    let bd = Infinity
-    for (const f of shapes.regions) {
-      const [x, y] = path.centroid(f)
-      const d = (x - mid[0]) ** 2 + (y - mid[1]) ** 2
-      if (d < bd) {
-        bd = d
-        best = f.properties.region_id
-      }
-    }
-    return best
-  }
+  }, [dispatch, sel.selected, sel.region])
 
   // first switch to Map: say what the colour means
   const showHint = useShowHint()
@@ -290,7 +130,7 @@ export function Arena() {
       </div>
       <div className="stage-layer map-layer" aria-hidden={sel.view !== 'map'}>
         <MapBase W={W} H={H} layout={map} rowHeight={rowH} cam={cam} animate={zoom.moving} teams={visible}
-          active={sel.view === 'map'} showRow={sel.view === 'map' && rowShown} ctrlRef={ctrl} />
+          active={sel.view === 'map'} showRow={sel.view === 'map' && rowShown} />
       </div>
       {sel.view === 'map' && zoomedIn && (
         <svg className={`leaders${zoom.moving ? ' moving' : ''}`} width={W} height={H} aria-hidden="true">
@@ -320,8 +160,6 @@ export function Arena() {
           const z = isSel ? 4 : sel.hovered === t.id ? 2 : 1
           return (
             <button key={t.id} type="button" className={`mark-btn${isSel ? ' big selected' : ''}`}
-              data-on={sel.view === 'map' && o > 0 ? 'map' : undefined} data-x={p.x} data-y={p.y} data-s={sz}
-              data-row={inRow ? '1' : undefined}
               style={{
                 transform: `translate(${p.x - sz / 2}px, ${p.y - sz / 2}px)`,
                 opacity: o,

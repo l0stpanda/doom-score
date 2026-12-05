@@ -131,23 +131,6 @@ export interface Camera {
   y: number
 }
 export const WHOLE_MAP: Camera = { k: 1, x: 0, y: 0 }
-/** Keep the map on the stage: no zooming out past the whole map, no panning far off it. */
-export function clampCamera(c: Camera, W: number, Hm: number, maxK = MAX_ZOOM): Camera {
-  const k = Math.min(maxK, Math.max(1, c.k))
-  const slackX = W * 0.15
-  const slackY = Hm * 0.15
-  const x = Math.min(slackX, Math.max(W - k * W - slackX, c.x))
-  const y = Math.min(slackY, Math.max(Hm - k * Hm - slackY, c.y))
-  return k === 1 ? { k: 1, x: 0, y: 0 } : { k, x, y }
-}
-
-/** Zoom by `f` about the screen point (px, py). */
-export const zoomAbout = (c: Camera, f: number, px: number, py: number): Camera => ({
-  k: c.k * f,
-  x: px - (px - c.x) * f,
-  y: py - (py - c.y) * f,
-})
-
 /**
  * The camera part way (t in 0..1) from a to b. Linear in k and offset, so every map point moves in a straight line at
  * the same eased pace as the marks (which CSS moves straight from spot to spot): layers and marks stay together.
@@ -172,9 +155,6 @@ export function mapProjection(W: number, H: number, rowHeight: number, cam: Came
 const PAD_MI = 150 // frame padding round a region's teams (as the Doom Map)
 const MIN_ZOOM = 1.85
 const MAX_ZOOM = 8
-/** Zoom level at which the map counts as zoomed in on a region (pinch, scroll); below LEVEL_OUT it counts as whole. */
-export const LEVEL_IN = 1.8
-export const LEVEL_OUT = 1.4
 
 /**
  * The camera that frames one region (the Doom Map's rule): its teams padded ~150 miles on every side, so the region

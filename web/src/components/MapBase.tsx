@@ -2,10 +2,10 @@
 // outlooks on the blue -> amber -> red palette, grey where no teams are near, region outlines on top.
 // The whole map shows only the surface and the regions; click a region to zoom in (its teams appear in the mark
 // layer, Arena). The map has a camera: the outlines are drawn once and moved with an SVG transform (strokes keep their
-// width), and the heat is drawn from painted images, so every frame of a zoom, pinch or drag is sharp and whole.
+// width), and the heat is drawn from painted images, so every frame of a zoom is sharp and whole.
 // Paints happen in a worker (heatJob.ts) and are kept per camera.
 import { geoPath } from 'd3-geo'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { MARK } from '../config'
 import { copy } from '../copy'
 import { HEAT, zOfScore } from '../heat'
@@ -21,12 +21,6 @@ import { TeamMark } from './marks'
 export const ZOOM_MS = 500
 const PAINT_DELAY_MS = 120
 const HEAT_SCALE = 0.5
-
-/** What the stage can do with the map's camera directly (pinch, drag), between React renders. */
-export interface MapCtrl {
-  live: () => Camera
-  apply: (c: Camera) => void
-}
 
 interface Painted {
   cam: Camera
@@ -50,16 +44,15 @@ interface Props {
   layout: Layout
   rowHeight: number
   cam: Camera // where the camera should be; keep the object stable while it does not change
-  animate: boolean // glide to `cam` (a click or Esc); otherwise jump (a pinch or drag already put it there)
+  animate: boolean // glide to `cam` (a click or Esc); otherwise jump
   teams: Team[] // visible teams (league filter applied)
   active: boolean // map mode is on (regions take the pointer only then)
   showRow: boolean // a team in the "location not added yet" row is on show
-  ctrlRef: MutableRefObject<MapCtrl | null>
 }
 
 const transformOf = (c: Camera) => `translate(${c.x} ${c.y}) scale(${c.k})`
 
-export function MapBase({ W, H, layout, rowHeight, cam, animate, teams, active, showRow, ctrlRef }: Props) {
+export function MapBase({ W, H, layout, rowHeight, cam, animate, teams, active, showRow }: Props) {
   const { model, sel, dispatch } = useStore()
   const theme = useTheme()
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -126,9 +119,8 @@ export function MapBase({ W, H, layout, rowHeight, cam, animate, teams, active, 
         ctx.drawImage(p.img, 0, 0)
       }
     }
-    ctrlRef.current = { live: () => live.current, apply: (c) => draw.current(c) }
     draw.current(live.current) // the stage or the outlines changed: same camera, drawn again
-  }, [set, cw, ch, dpr, d, ctrlRef])
+  }, [set, cw, ch, dpr, d])
 
   // glide (or jump) to the camera asked for
   const camKey = cameraKey(cam)

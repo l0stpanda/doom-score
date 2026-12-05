@@ -365,28 +365,6 @@ describe('A1: stage and switch', () => {
     expect(stage().querySelector('.leaders')).toBeNull()
   })
 
-  it('a trackpad pinch zooms the map, not the page, and settles on the region in the middle', async () => {
-    home()
-    key('m')
-    const st = stage()
-    let prevented = 0
-    for (let i = 0; i < 30; i++) {
-      const e = new WheelEvent('wheel', { deltaY: -8, ctrlKey: true, clientX: 600, clientY: 300, bubbles: true, cancelable: true })
-      st.dispatchEvent(e)
-      if (e.defaultPrevented) prevented++
-    }
-    expect(prevented).toBe(30) // the browser never zooms the page
-    await act(() => new Promise((r) => setTimeout(r, 300)))
-    expect(within(st).getByRole('navigation').textContent).toMatch(/All regions›.+/)
-    expect(shownMarks().length).toBeGreaterThan(0)
-    // whole map (once the camera has glided back out): a plain scroll is left to the page
-    key('Escape')
-    await act(() => new Promise((r) => setTimeout(r, 700)))
-    const plain = new WheelEvent('wheel', { deltaY: 40, bubbles: true, cancelable: true })
-    st.dispatchEvent(plain)
-    expect(plain.defaultPrevented).toBe(false)
-  })
-
   it('regions zoom from the keyboard too', () => {
     home()
     key('m')

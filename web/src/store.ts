@@ -2,7 +2,6 @@
 // The provider component lives in StoreProvider.tsx (kept apart so fast refresh works).
 import { createContext, useContext } from 'react'
 import type { HintAt } from './hints'
-import type { Camera } from './layout'
 import type { Model } from './model'
 import { isStoryId, STORY_MODE, type StoryId } from './storylines'
 
@@ -15,7 +14,6 @@ export interface Selection {
   hoveredRegion: string | null
   leagues: Set<string> // empty = all leagues
   region: string | null // region filter and map zoom (click a region; carries over to the chart)
-  camera: Camera | null // where a pinch or drag left the map camera (null: framed on the region, or the whole map)
   story: StoryId | null // active storyline (?story=)
   beforeStory: { view: View; region: string | null } | null // the view to restore when the storyline is cleared
   hint: HintAt | null // the one first-time hint on screen
@@ -29,7 +27,6 @@ export type Action =
   | { type: 'toggleLeague'; league: string }
   | { type: 'clearFilters' }
   | { type: 'region'; id: string | null }
-  | { type: 'camera'; camera: Camera | null; region: string | null } // a pinch or drag ended here
   | { type: 'story'; id: StoryId | null } // the active chip again, or null: clear and restore
   | { type: 'hint'; at: HintAt | null }
 
@@ -50,19 +47,17 @@ export function reducer(s: Selection, a: Action): Selection {
       return { ...s, leagues }
     }
     case 'clearFilters':
-      return { ...s, leagues: new Set(), region: null, camera: null }
+      return { ...s, leagues: new Set(), region: null }
     case 'region':
-      return { ...s, region: a.id, camera: null }
-    case 'camera':
-      return { ...s, camera: a.camera, region: a.region }
+      return { ...s, region: a.id }
     case 'story': {
       if (a.id === null || a.id === s.story) {
         if (!s.story) return s
         const back = s.beforeStory ?? { view: s.view, region: s.region }
-        return { ...s, story: null, beforeStory: null, view: back.view, region: back.region, camera: null }
+        return { ...s, story: null, beforeStory: null, view: back.view, region: back.region }
       }
       const before = s.beforeStory ?? { view: s.view, region: s.region }
-      return { ...s, story: a.id, beforeStory: before, view: STORY_MODE[a.id], region: null, camera: null }
+      return { ...s, story: a.id, beforeStory: before, view: STORY_MODE[a.id], region: null }
     }
     case 'hint':
       // never two at once: a new hint waits until the one on screen is gone
@@ -84,7 +79,6 @@ export function initialSelection(model: Model): Selection {
     hoveredRegion: null,
     leagues: new Set(),
     region: null,
-    camera: null,
     story: isStoryId(story) ? story : null,
     beforeStory: isStoryId(story) ? { view: 'chart', region: null } : null,
     hint: null,
