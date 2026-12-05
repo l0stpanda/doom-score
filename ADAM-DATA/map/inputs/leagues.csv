@@ -1,0 +1,5 @@
+league,display_name,season_convention,data_status,backtested,model_note
+MLB,Major League Baseball,single-year,real,Y,"Shared concept model (elastic net, same concepts as every league). Out-of-sample backtest 2008-2023: Spearman 0.43, mean absolute error 18.5."
+NHL,National Hockey League,two-year,real,Y,"Shared concept model (elastic net, same concepts as every league; no payroll data). Out-of-sample backtest 2013-14 to 2022-23: Spearman 0.59, mean absolute error 16.2."
+NBA,National Basketball Association,two-year,demo,N,"Demo only: fake scores from map/make_demo_scores.py on real 2017-2024 standings, until real scores arrive."
+NFL,National Football League,single-year,demo,N,"Demo only: fake scores from map/make_demo_scores.py on real 2017-2024 standings, until real scores arrive."

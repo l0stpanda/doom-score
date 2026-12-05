@@ -1,0 +1,7 @@
+league,model,n_features,test_seasons,spearman,mae,auc,corr_with_standing,sd_pred,pred_min,pred_max,contender,cliff_ahead,stuck,rising,off_diagonal_share,vs_B1_d_spearman,vs_B1_d_spearman_lo,vs_B1_d_spearman_hi,vs_B1_d_mae,vs_B1_d_mae_lo,vs_B1_d_mae_hi,vs_previous_d_spearman,vs_previous_d_spearman_lo,vs_previous_d_spearman_hi,vs_previous_d_mae,vs_previous_d_mae_lo,vs_previous_d_mae_hi,not_measured
+MLB,B1 standing only,1,2008-2023,0.4142,18.4753,0.7299,-0.9938,11.7615,25.7318,74.2682,14.6875,0.3750,14.9375,0.0000,0.0125,,,,,,,,,,,,,
+MLB,Previous shipped model,1,2008-2023,0.4142,18.4753,0.7299,-0.9938,11.7615,25.7318,74.2682,14.6875,0.3750,14.9375,0.0000,0.0125,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,,,,,,,
+MLB,Concept model,16,2008-2023,0.4333,18.4701,0.7308,-0.8443,8.7620,26.5443,79.1588,13.1875,1.8750,12.8750,2.0625,0.1313,0.0190,-0.0413,0.0744,-0.0052,-0.4460,0.6044,0.0190,-0.0413,0.0744,-0.0052,-0.4460,0.6044,
+NHL,B1 standing only,1,2013-2022,0.5192,17.1065,0.7464,-0.9992,11.0622,29.8803,70.1197,15.0000,0.6000,15.2000,0.0000,0.0195,,,,,,,,,,,,,
+NHL,Previous shipped model,13,2013-2022,0.6075,15.9060,0.7792,-0.8384,12.7717,18.8300,84.8891,13.2000,2.4000,12.6000,2.6000,0.1623,0.0883,0.0483,0.1776,-1.2005,-2.3877,-0.9562,,,,,,,
+NHL,Concept model,15,2013-2022,0.5886,16.1925,0.7899,-0.8526,12.2944,19.0818,87.9296,12.8000,2.8000,12.8000,2.4000,0.1688,0.0694,0.0334,0.1387,-0.9141,-1.7584,-0.6675,-0.0189,-0.0453,-0.0028,0.2864,0.2169,0.6531,fin_payroll_vs_league_lpct (all missing in this league)

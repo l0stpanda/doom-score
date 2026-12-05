@@ -1,0 +1,5 @@
+league,test_seasons,n_seasons,n_team_seasons,model,role,spearman,mae,auc,top5,cov80,halfwidth80,n_interval,brier,n_brier
+MLB,2008-2023,16,480,"Concept model (elastic net, shared concepts)",final,0.433,18.470,0.731,2.188,0.822,29.952,360,0.139,360
+MLB,2008-2023,16,480,B1: current standings only,baseline,0.414,18.475,0.730,1.938,,,,,
+NHL,2013-2022,10,308,"Concept model (elastic net, shared concepts)",final,0.589,16.192,0.790,2.100,0.803,25.370,188,0.143,188
+NHL,2013-2022,10,308,B1: current standings only,baseline,0.519,17.107,0.746,2.100,,,,,

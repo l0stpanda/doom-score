@@ -1,0 +1,12 @@
+candidate,meaning,gain_first,gain_second,finding
+strength_underlying_lpct,Underlying strength: BaseRuns margin (in the model),0.0311,0.0384,True
+x_baserun_margin_3yr_lpct,"Underlying strength over 3 seasons (BaseRuns, t-2..t)",-0.0223,0.0192,False
+second_half_margin_lpct,Late-season form: second-half run margin,0.0035,0.0210,True
+age_value_weighted_lpct,Roster age weighted by value instead of playing time,0.0022,0.0051,True
+x_value_share_from_returning_lpct,Continuity measured by value instead of playing time,-0.0066,-0.0106,False
+x_top3_share_of_playtime_lpct,Star reliance measured by playing time,-0.0087,-0.0024,False
+draft_slot_value_lpct,"Draft slot value (3 drafts, decaying by pick)",-0.0039,-0.0065,False
+fin_payroll_vs_league_lpct,Payroll vs. league (in the model),-0.0051,-0.0164,False
+x_aging_stars,Combination: old roster x star reliance,0.0038,-0.0011,False
+x_returning_strength,Combination: underlying strength x continuity,-0.0027,0.0007,False
+x_young_strength,Combination: underlying strength x youth,-0.0083,-0.0113,False

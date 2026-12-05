@@ -1,0 +1,218 @@
+// The team page (/team/<id>): one team, top to bottom: who and how doomed, why, last season, three seasons out, how
+// past calls turned out, and teams that looked like this. "＋ Compare" adds up to two more teams (?vs=a,b): the page
+// keeps the same sections and splits each into side-by-side columns (each team an <article>; CSS subgrid keeps the
+// sections level across columns). Removing teams down to one, or clicking a team's name, goes back to one team.
+import { useEffect, useState } from 'react'
+import { LEAGUE_NOTES, MARK } from '../config'
+import { copy } from '../copy'
+import type { Model, Team } from '../model'
+import { useStore } from '../store'
+import { MAX_COMPARE, reasons, suggestions } from '../teamFacts'
+import { TeamMark } from './marks'
+import { WhyBars } from './Pillars'
+import { Search } from './Search'
+import { TrackRecord } from './TrackRecord'
+
+/** The teams the URL asks for: the path's team, then ?vs= (known teams only, no repeats, at most three). */
+function idsFrom(model: Model, first: string, search: string): string[] {
+  const vs = new URLSearchParams(search).get('vs')?.split(',') ?? []
+  return [...new Set([first, ...vs])].filter((id) => model.byId.has(id)).slice(0, MAX_COMPARE)
+}
+
+function urlOf(ids: string[]): string {
+  const [first, ...vs] = ids
+  return `/team/${encodeURIComponent(first)}${vs.length ? `?vs=${vs.map(encodeURIComponent).join(',')}` : ''}`
+}
+
+function Verdict({ team }: { team: Team }) {
+  const { model } = useStore()
+  const s = model.score(team)
+  const q = model.quadrant(team)
+  if (s === null) return <p className="muted">{copy.notScored}</p>
+  const band = model.band(s)
+  return (
+    <>
+      <div className="tp-verdict">
+        <span className="score-num">{s}</span>
+        <span className="band-word" style={{ color: `var(--band-${band.key}-ink)` }}>{band.label}</span>
+      </div>
+      {q && <p className="tp-line"><strong>{model.quadrantName(team)}:</strong> {copy.quadrantLine[q]}</p>}
+    </>
+  )
+}
+
+function TeamColumn({ team, n, onRemove, onFocus }: { team: Team; n: number; onRemove: () => void; onFocus: () => void }) {
+  const { model } = useStore()
+  const s = model.score(team)
+  const win = model.winPct(team)
+  const s3 = model.score3yr(team)
+  const range = model.range(team)
+  const top = reasons(model, team)
+  const similar = model.comparablesOf(team).slice(0, 3)
+  return (
+    <article className="tp-col" aria-label={team.name}>
+      <header className="tp-head">
+        <TeamMark team={team} size={n === 1 ? MARK.header + 24 : MARK.header} />
+        <div>
+          {n === 1 ? (
+            <h1>{team.name}</h1>
+          ) : (
+            <h2><button type="button" className="link tp-name" onClick={onFocus} aria-label={copy.focusTeam(team.name)}>{team.name}</button></h2>
+          )}
+          <p className="muted">
+            {team.league}
+            {team.city ? ` · ${team.city}` : ''}
+            {team.expansion && <span className="tag">{copy.expansion}</span>}
+            {team.demo && <span className="tag demo">{copy.demo}</span>}
+          </p>
+        </div>
+        {n > 1 && <button type="button" className="tp-remove" onClick={onRemove} aria-label={copy.removeTeam(team.name)}>×</button>}
+      </header>
+
+      <section className="tp-sec"><Verdict team={team} /></section>
+
+      <section className="tp-sec">
+        {s !== null && (
+          <>
+            <h2>{copy.whyHeading(s)}</h2>
+            {top.length > 0 && <p className="tp-line">{copy.why(top[0].pillar, top[0].value > 0)}</p>}
+            <WhyBars team={team} />
+          </>
+        )}
+      </section>
+
+      <section className="tp-sec">
+        <h2>{copy.lastSeasonHeading}</h2>
+        <p className="tp-stat">{win === null ? copy.noWinRate : copy.winRate(win)}</p>
+      </section>
+
+      <section className="tp-sec">
+        {s3 !== null && model.horizon !== '3yr' ? (
+          <>
+            <h2>{copy.threeHeading}</h2>
+            <p className="tp-stat">{s3}</p>
+            {range && (
+              <div className="range" aria-label={copy.likelyRange(range[0], range[1])}>
+                <span className="range-bar" style={{ left: `${range[0]}%`, width: `${range[1] - range[0]}%` }} />
+                <span className="range-point" style={{ left: `${s3}%` }} />
+                <span className="caption">{copy.likelyRange(range[0], range[1])}</span>
+              </div>
+            )}
+          </>
+        ) : (
+          s !== null && (
+            <>
+              <h2>{copy.threeHeading}</h2>
+              <p className="muted">{copy.noThreeSeason}</p>
+            </>
+          )
+        )}
+      </section>
+
+      <section className="tp-sec">
+        {s !== null && (
+          <>
+            <h2>{copy.trackHeading}</h2>
+            <TrackRecord team={team} />
+          </>
+        )}
+      </section>
+
+      <section className="tp-sec">
+        {s !== null && (
+          <>
+            <h2>{copy.similarHeading}</h2>
+            {similar.length === 0 ? (
+              <p className="muted">{copy.noSimilar}</p>
+            ) : (
+              <>
+                <p className="muted">{copy.similarCaption}</p>
+                <ul className="tp-similar">
+                  {similar.map((c) => (
+                    <li key={c.rank}><span>{c.team}, {c.season}</span><strong>{c.actual ?? '–'}</strong></li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </>
+        )}
+      </section>
+
+      <section className="tp-sec">{LEAGUE_NOTES[team.league] && <p className="note">{LEAGUE_NOTES[team.league]}</p>}</section>
+    </article>
+  )
+}
+
+function ComparePicker({ team, ids, onPick, onClose }: { team: Team; ids: string[]; onPick: (t: Team) => void; onClose: () => void }) {
+  const { model } = useStore()
+  const sug = suggestions(model, team, ids)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <div className="tp-picker" role="group" aria-label={copy.compareSearch}>
+      <Search onPick={(t) => !ids.includes(t.id) && onPick(t)} />
+      {sug.length > 0 && (
+        <div className="tp-suggest">
+          <span className="muted">{copy.suggested}</span>
+          {sug.map((x) => (
+            <button key={x.team.id} type="button" className="chip" onClick={() => onPick(x.team)}>
+              <TeamMark team={x.team} size={MARK.chart} /> {x.team.name} <span className="muted">· {copy.suggestion[x.kind]}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <button type="button" className="link" onClick={onClose}>{copy.doneComparing}</button>
+    </div>
+  )
+}
+
+export function TeamPage({ id }: { id: string }) {
+  const { model } = useStore()
+  const [ids, setIds] = useState(() => idsFrom(model, id, window.location.search))
+  const [picking, setPicking] = useState(() => new URLSearchParams(window.location.search).has('compare'))
+  // back / forward between one team and a comparison
+  useEffect(() => {
+    const onPop = () => {
+      const m = window.location.pathname.match(/^\/team\/([^/]+)\/?$/)
+      if (m) setIds(idsFrom(model, decodeURIComponent(m[1]), window.location.search))
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [model])
+
+  const teams = ids.map((x) => model.byId.get(x)!).filter(Boolean)
+  if (teams.length === 0) return <main className="team-page"><p>{copy.notScored}</p></main>
+
+  const show = (next: string[], push: boolean) => {
+    setIds(next)
+    if (push) window.history.pushState(null, '', urlOf(next))
+    else window.history.replaceState(null, '', urlOf(next))
+  }
+  const add = (t: Team) => {
+    if (ids.includes(t.id) || ids.length >= MAX_COMPARE) return
+    show([...ids, t.id], true)
+    setPicking(false)
+  }
+  const canAdd = teams.length < MAX_COMPARE && model.score(teams[0]) !== null
+  return (
+    <main className="team-page" data-n={teams.length}>
+      <div className="tp-bar">
+        <a className="link" href={`/?team=${encodeURIComponent(teams[0].id)}`}>{copy.backToMap}</a>
+        {canAdd && (
+          <button type="button" className="chip" aria-expanded={picking} onClick={() => setPicking((p) => !p)}>{copy.compareWith}</button>
+        )}
+      </div>
+      {picking && canAdd && <ComparePicker team={teams[0]} ids={ids} onPick={add} onClose={() => setPicking(false)} />}
+      <div className="tp-cols" style={{ gridTemplateColumns: `repeat(${teams.length}, minmax(0, 1fr))` }}>
+        {teams.map((t) => (
+          <TeamColumn key={t.id} team={t} n={teams.length}
+            onRemove={() => show(ids.filter((x) => x !== t.id), true)}
+            onFocus={() => show([t.id], true)} />
+        ))}
+      </div>
+    </main>
+  )
+}

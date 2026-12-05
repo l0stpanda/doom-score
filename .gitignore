@@ -1,2 +1,19 @@
+ADAM-DATA/data/raw/
+__pycache__/
+ADAM-DATA/dashboard/assets/logos/
+# built file embeds the (trademarked) logos as base64; rebuild with ADAM-DATA/scripts/build_dashboard.py (or ADAM-DATA/dashboard/build_scatter.py)
+ADAM-DATA/dashboard/doom_scatter.html
+# Doom Map: node deps and generated check pages (they inline d3 + data; rebuild with map/build_map.py)
+ADAM-DATA/map/node_modules/
+ADAM-DATA/map/check/
+# Doom dashboard page (inlines data + logos); rebuild with ADAM-DATA/map/build_map.py
+ADAM-DATA/dashboard/index.html
+ADAM-DATA/dashboard/doom_map.html
+# Test score files for the Doom Map (fake data; never committed). See ADAM-DATA/docs/SCORES_FORMAT.md
+ADAM-DATA/map/inputs/scores/FAKE_*
+# Doom Map demo mode: fake NBA/NFL scores and the pre-demo checksum snapshot (map/demo.py); never committed
+ADAM-DATA/map/inputs/scores/DEMO_*
+ADAM-DATA/map/inputs/.demo_snapshot.json
+# Vercel / web (Ben)
 .vercel
 .env*
