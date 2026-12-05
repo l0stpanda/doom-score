@@ -59,9 +59,10 @@ const FIXTURES: [string, string, Horizon][] = [
 ]
 
 describe.each(FIXTURES)('fixture %s', (_name, file, horizon) => {
-  it('renders / (every team on the stage, the table) with no console errors', () => {
+  it('renders / (every team on the stage, no table under it) with no console errors', () => {
     render(<App dataset={dataset(file)} horizon={horizon} path="/" />)
-    expect(screen.getByRole('table')).toBeTruthy()
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByText('All teams')).toBeNull()
     expect(document.querySelectorAll('.stage .mark-btn').length).toBe(151)
     key('m')
     key('c')
@@ -84,7 +85,8 @@ describe('data rules', () => {
     expect(head.getByRole('button', { name: /NFL\s*· not scored yet/ })).toBeTruthy()
     expect(head.getByRole('button', { name: /WNBA\s*· current season/ })).toBeTruthy()
     expect(head.getByRole('button', { name: /^MLB$/ })).toBeTruthy()
-    expect(screen.getAllByText('Not scored yet').length).toBeGreaterThanOrEqual(62)
+    const unscored = [...document.querySelectorAll('.stage .mark-btn')].filter((m) => m.getAttribute('aria-label')!.endsWith('not scored yet'))
+    expect(unscored.length).toBeGreaterThanOrEqual(62)
   })
 
   it('shows a blank pillar as n/a, never 0', () => {
@@ -114,10 +116,9 @@ describe('logos', () => {
     expect([...ids].filter((id) => !ds.logos[id])).toEqual([])
   })
 
-  it('shows logos on the stage, in the table and in the card', () => {
+  it('shows logos on the stage and in the card', () => {
     const { container } = home()
     expect(container.querySelector('.stage image[href="/logos/WNBA-LAS.svg"]')).toBeTruthy()
-    expect(container.querySelector('.team-table image[href="/logos/WNBA-LAS.svg"]')).toBeTruthy()
     fireEvent.click(mark('Boston Fleet'))
     expect(card()!.querySelector('.tp-head image[href="/logos/PWHL-BOS.png"]')).toBeTruthy()
   })
@@ -289,28 +290,19 @@ describe('A1: stage and switch', () => {
     expect(document.querySelector<HTMLElement>('.stage .mark-btn[aria-label^="Boston Fleet,"]')!.style.opacity).toBe('0')
   })
 
-  it('the featured team is labelled until you pick your own; search picks yours and it is remembered', () => {
+  it('search finds a team and opens it; nothing is kept as a saved team', () => {
     home()
-    expect(within(stage()).getByText(/· Featured/)).toBeTruthy()
+    expect(within(stage()).queryByText(/Featured/)).toBeNull()
     fireEvent.change(within(screen.getByRole('banner')).getByRole('combobox'), { target: { value: 'Rockies' } })
     fireEvent.mouseDown(screen.getByRole('option', { name: /Colorado Rockies/ }))
-    expect(within(stage()).queryByText(/· Featured/)).toBeNull()
-    expect(mark('Colorado Rockies').classList.contains('big')).toBe(true)
+    expect(mark('Colorado Rockies').classList.contains('selected')).toBe(true)
     expect(card()?.getAttribute('aria-label')).toBe('Colorado Rockies')
-    expect(localStorage.getItem('doom-your-team')).toBe('MLB-colorado-rockies')
+    expect(screen.queryByRole('button', { name: 'Make this my team' })).toBeNull()
+    expect(Object.keys(localStorage).filter((k) => !k.startsWith('doom-hint-'))).toEqual([])
     cleanup()
+    window.history.replaceState(null, '', '/')
     home()
-    expect(mark('Colorado Rockies').classList.contains('big')).toBe(true)
-  })
-
-  it('browsing opens the card without changing your team; "Make this my team" does', () => {
-    localStorage.setItem('doom-your-team', 'MLB-colorado-rockies')
-    home()
-    fireEvent.click(mark('Boston Fleet'))
-    expect(localStorage.getItem('doom-your-team')).toBe('MLB-colorado-rockies')
-    fireEvent.click(screen.getByRole('button', { name: 'Make this my team' }))
-    expect(localStorage.getItem('doom-your-team')).toBe('PWHL-BOS')
-    expect(within(card()!).getByText('Your team')).toBeTruthy()
+    expect(mark('Colorado Rockies').classList.contains('selected')).toBe(false)
   })
 
   it('arrow keys step Prev / Next inside the card; Esc closes it', () => {
@@ -342,20 +334,57 @@ describe('A1: stage and switch', () => {
     const shown = shownMarks()
     expect(shown.map((m) => m.getAttribute('aria-label')!.split(',')[0])).toContain('New York Yankees')
     expect(anyMark('Colorado Rockies').style.opacity).toBe('0')
-    // the camera zoomed: the map layers scale up (while moving) and the region's teams move with them
-    const scale = Number(stage().querySelector<HTMLElement>('.map-world')!.style.transform.match(/scale\(([\d.]+)\)/)![1])
-    expect(scale).toBeGreaterThanOrEqual(1.85)
     expect(xy(anyMark('New York Yankees'))).not.toEqual(before)
-    // and none of them overlap
-    const pts = shown.filter((m) => !m.classList.contains('big')).map(xy)
-    for (let i = 0; i < pts.length; i++)
-      for (let j = i + 1; j < pts.length; j++) expect(Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1])).toBeGreaterThanOrEqual(20)
     key('Escape')
     expect(shownMarks()).toEqual([])
     expect(within(stage()).getByText('Click a region to zoom in')).toBeTruthy()
     act(() => { fireEvent.click(regionPath('New York')) })
     fireEvent.click(screen.getByRole('button', { name: 'Zoom out to all regions' }))
     expect(shownMarks()).toEqual([])
+  })
+
+  it('zoomed in, logos are twice the size and crowds spread evenly, each with a line to a dot at its real spot', () => {
+    home()
+    key('m')
+    act(() => { fireEvent.click(regionPath('New York')) })
+    const shown = shownMarks()
+    expect(shown.every((m) => m.querySelector('svg')!.style.width === '40px')).toBe(true) // 2 x 20
+    const pts = shown.map(xy)
+    for (let i = 0; i < pts.length; i++)
+      for (let j = i + 1; j < pts.length; j++) expect(Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1])).toBeGreaterThanOrEqual(40)
+    // the New York teams share a few spots: every one moved off its spot has a leader line and a dot there
+    const lines = stage().querySelectorAll('.leaders line')
+    expect(lines.length).toBeGreaterThanOrEqual(shown.length - 1)
+    expect(stage().querySelectorAll('.leaders circle').length).toBe(lines.length)
+    // evenly spread: neighbours round the ring are the same distance from its centre
+    const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length
+    const cy = pts.reduce((a, p) => a + p[1], 0) / pts.length
+    const r = pts.map((p) => Math.hypot(p[0] - cx, p[1] - cy))
+    expect(Math.max(...r) - Math.min(...r)).toBeLessThan(2)
+    key('Escape')
+    expect(stage().querySelector('.leaders')).toBeNull()
+  })
+
+  it('a trackpad pinch zooms the map, not the page, and settles on the region in the middle', async () => {
+    home()
+    key('m')
+    const st = stage()
+    let prevented = 0
+    for (let i = 0; i < 30; i++) {
+      const e = new WheelEvent('wheel', { deltaY: -8, ctrlKey: true, clientX: 600, clientY: 300, bubbles: true, cancelable: true })
+      st.dispatchEvent(e)
+      if (e.defaultPrevented) prevented++
+    }
+    expect(prevented).toBe(30) // the browser never zooms the page
+    await act(() => new Promise((r) => setTimeout(r, 300)))
+    expect(within(st).getByRole('navigation').textContent).toMatch(/All regions›.+/)
+    expect(shownMarks().length).toBeGreaterThan(0)
+    // whole map (once the camera has glided back out): a plain scroll is left to the page
+    key('Escape')
+    await act(() => new Promise((r) => setTimeout(r, 700)))
+    const plain = new WheelEvent('wheel', { deltaY: 40, bubbles: true, cancelable: true })
+    st.dispatchEvent(plain)
+    expect(plain.defaultPrevented).toBe(false)
   })
 
   it('regions zoom from the keyboard too', () => {

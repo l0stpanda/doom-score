@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react'
 import type { Model } from './model'
-import { initialSelection, reducer, StoreContext, YOUR_TEAM_KEY } from './store'
+import { initialSelection, reducer, StoreContext } from './store'
 
 export function StoreProvider({ model, children }: { model: Model; children: ReactNode }) {
   const [sel, dispatch] = useReducer(reducer, model, initialSelection)
@@ -21,16 +21,6 @@ export function StoreProvider({ model, children }: { model: Model; children: Rea
     else url.searchParams.delete('story')
     if (url.href !== window.location.href) window.history.replaceState(null, '', url)
   }, [sel.selected, sel.view, sel.story])
-
-  // your team is remembered on this device
-  useEffect(() => {
-    try {
-      if (sel.yourTeam) localStorage.setItem(YOUR_TEAM_KEY, sel.yourTeam)
-      else localStorage.removeItem(YOUR_TEAM_KEY)
-    } catch {
-      /* private mode */
-    }
-  }, [sel.yourTeam])
 
   const value = useMemo(() => ({ model, sel, dispatch }), [model, sel])
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

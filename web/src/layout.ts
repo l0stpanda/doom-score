@@ -9,6 +9,7 @@ export interface Pos {
   x: number
   y: number
   cluster: number // teams sharing the spot (expansion cluster on the chart, metro on the map); 1 = alone
+  anchor?: [number, number] // map: where the team really is, when its mark had to move off it (leader line + dot)
 }
 
 export interface Row {
@@ -47,7 +48,7 @@ function placeRow(teams: Team[], pos: Map<string, Pos>, W: number, H: number, si
 }
 
 /** Points closer than `near` px join one group (chains included); each group is fanned round its centre. */
-function fan(ids: string[], pts: Map<string, [number, number]>, near: number, step: number) {
+function fan(ids: string[], pts: Map<string, [number, number]>, near: number, step: number, minR = 0) {
   const parent = new Map(ids.map((i) => [i, i]))
   const root = (i: string): string => (parent.get(i) === i ? i : root(parent.get(i)!))
   for (let a = 0; a < ids.length; a++)
@@ -63,7 +64,7 @@ function fan(ids: string[], pts: Map<string, [number, number]>, near: number, st
     const cx = g.reduce((s, i) => s + pts.get(i)![0], 0) / g.length
     const cy = g.reduce((s, i) => s + pts.get(i)![1], 0) / g.length
     const n = g.length
-    const r = n === 1 ? 0 : n === 2 ? step / 2 : step / (2 * Math.sin(Math.PI / n))
+    const r = n === 1 ? 0 : Math.max(minR, n === 2 ? step / 2 : step / (2 * Math.sin(Math.PI / n)))
     return { g, home: [cx, cy], c: [cx, cy], r, R: r + step / 2 }
   })
   return clusters
@@ -75,6 +76,28 @@ const toPos = (clusters: ReturnType<typeof fan>, pos: Map<string, Pos>) => {
     m.g.forEach((id, i) => {
       const a = -Math.PI / 2 + (2 * Math.PI * i) / n + (n === 2 ? Math.PI / 2 : 0)
       pos.set(id, { x: m.c[0] + m.r * Math.cos(a), y: m.c[1] + m.r * Math.sin(a), cluster: n })
+    })
+  }
+}
+
+/**
+ * Spread mode (the zoomed map, as the Doom Map did): each crowded group sits evenly round a ring, every team in the
+ * slot nearest its real direction (so leader lines do not cross), and a mark that moved off its spot keeps its anchor.
+ */
+const LEADER_MIN = 6
+const toSpread = (clusters: ReturnType<typeof fan>, pts: Map<string, [number, number]>, pos: Map<string, Pos>) => {
+  for (const m of clusters) {
+    const n = m.g.length
+    const ang = (id: string) => Math.atan2(pts.get(id)![1] - m.home[1], pts.get(id)![0] - m.home[0])
+    const order = n === 1 ? m.g : [...m.g].sort((a, b) => ang(a) - ang(b) || a.localeCompare(b))
+    const a0 = n === 1 ? 0 : ang(order[0])
+    order.forEach((id, i) => {
+      const a = a0 + (2 * Math.PI * i) / n
+      const x = m.c[0] + m.r * Math.cos(a)
+      const y = m.c[1] + m.r * Math.sin(a)
+      const home = pts.get(id)!
+      const moved = Math.hypot(x - home[0], y - home[1]) > LEADER_MIN
+      pos.set(id, { x, y, cluster: n, ...(moved ? { anchor: home } : {}) })
     })
   }
 }
@@ -108,6 +131,30 @@ export interface Camera {
   y: number
 }
 export const WHOLE_MAP: Camera = { k: 1, x: 0, y: 0 }
+/** Keep the map on the stage: no zooming out past the whole map, no panning far off it. */
+export function clampCamera(c: Camera, W: number, Hm: number, maxK = MAX_ZOOM): Camera {
+  const k = Math.min(maxK, Math.max(1, c.k))
+  const slackX = W * 0.15
+  const slackY = Hm * 0.15
+  const x = Math.min(slackX, Math.max(W - k * W - slackX, c.x))
+  const y = Math.min(slackY, Math.max(Hm - k * Hm - slackY, c.y))
+  return k === 1 ? { k: 1, x: 0, y: 0 } : { k, x, y }
+}
+
+/** Zoom by `f` about the screen point (px, py). */
+export const zoomAbout = (c: Camera, f: number, px: number, py: number): Camera => ({
+  k: c.k * f,
+  x: px - (px - c.x) * f,
+  y: py - (py - c.y) * f,
+})
+
+/**
+ * The camera part way (t in 0..1) from a to b. Linear in k and offset, so every map point moves in a straight line at
+ * the same eased pace as the marks (which CSS moves straight from spot to spot): layers and marks stay together.
+ */
+export const lerpCamera = (a: Camera, b: Camera, t: number): Camera =>
+  t >= 1 ? b : { k: a.k + (b.k - a.k) * t, x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
+
 export const cameraKey = (c: Camera) => `${c.k.toFixed(3)},${c.x.toFixed(1)},${c.y.toFixed(1)}`
 
 /** Height of the bottom row the map leaves for teams without a location. */
@@ -125,6 +172,9 @@ export function mapProjection(W: number, H: number, rowHeight: number, cam: Came
 const PAD_MI = 150 // frame padding round a region's teams (as the Doom Map)
 const MIN_ZOOM = 1.85
 const MAX_ZOOM = 8
+/** Zoom level at which the map counts as zoomed in on a region (pinch, scroll); below LEVEL_OUT it counts as whole. */
+export const LEVEL_IN = 1.8
+export const LEVEL_OUT = 1.4
 
 /**
  * The camera that frames one region (the Doom Map's rule): its teams padded ~150 miles on every side, so the region
@@ -164,9 +214,12 @@ export function regionCamera(W: number, H: number, rowHeight: number, teams: Tea
   return { k: +k.toFixed(3), x: Math.round(W / 2 - k * cx), y: Math.round(Hm / 2 - k * cy) }
 }
 
-/** Map mode: each team at its city; teams sharing a city fan into a tight cluster, clusters pushed apart a little. */
+/**
+ * Map mode: each team at its city; teams sharing a city fan into a tight cluster, clusters pushed apart a little.
+ * With `spread` (zoomed in), crowded teams sit evenly round a wider ring with room for the dots at their real spots.
+ */
 export function mapLayout(
-  teams: Team[], W: number, H: number, size: number, cam: Camera = WHOLE_MAP, rowSize = size,
+  teams: Team[], W: number, H: number, size: number, cam: Camera = WHOLE_MAP, rowSize = size, spread = false,
 ): Layout & { proj: GeoProjection } {
   const pos = new Map<string, Pos>()
   const located = teams.filter((t) => t.lat !== null && t.lon !== null)
@@ -179,7 +232,7 @@ export function mapLayout(
     if (p) pts.set(t.id, p)
   }
   const step = size + GAP
-  const clusters = fan([...pts.keys()], pts, size * 0.9, step)
+  const clusters = fan([...pts.keys()], pts, spread ? size : size * 0.9, step, spread ? size * 0.85 : 0)
   // push overlapping clusters apart, pulled gently back home (as the Doom Map does)
   for (let it = 0; it < 80; it++) {
     let moved = false
@@ -206,6 +259,7 @@ export function mapLayout(
     }
     if (!moved) break
   }
-  toPos(clusters, pos)
+  if (spread) toSpread(clusters, pts, pos)
+  else toPos(clusters, pos)
   return { pos, plot: { l: 16, r: W - 16, t: 16, b: H - 16 - band.height }, row: placeRow(rest, pos, W, H, rowSize, 16, 'noLocation'), proj }
 }

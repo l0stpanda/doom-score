@@ -2,6 +2,7 @@
 // The provider component lives in StoreProvider.tsx (kept apart so fast refresh works).
 import { createContext, useContext } from 'react'
 import type { HintAt } from './hints'
+import type { Camera } from './layout'
 import type { Model } from './model'
 import { isStoryId, STORY_MODE, type StoryId } from './storylines'
 
@@ -14,7 +15,7 @@ export interface Selection {
   hoveredRegion: string | null
   leagues: Set<string> // empty = all leagues
   region: string | null // region filter and map zoom (click a region; carries over to the chart)
-  yourTeam: string | null // set by search or "Make this my team"; kept in localStorage
+  camera: Camera | null // where a pinch or drag left the map camera (null: framed on the region, or the whole map)
   story: StoryId | null // active storyline (?story=)
   beforeStory: { view: View; region: string | null } | null // the view to restore when the storyline is cleared
   hint: HintAt | null // the one first-time hint on screen
@@ -28,7 +29,7 @@ export type Action =
   | { type: 'toggleLeague'; league: string }
   | { type: 'clearFilters' }
   | { type: 'region'; id: string | null }
-  | { type: 'yourTeam'; id: string | null }
+  | { type: 'camera'; camera: Camera | null; region: string | null } // a pinch or drag ended here
   | { type: 'story'; id: StoryId | null } // the active chip again, or null: clear and restore
   | { type: 'hint'; at: HintAt | null }
 
@@ -49,19 +50,19 @@ export function reducer(s: Selection, a: Action): Selection {
       return { ...s, leagues }
     }
     case 'clearFilters':
-      return { ...s, leagues: new Set(), region: null }
+      return { ...s, leagues: new Set(), region: null, camera: null }
     case 'region':
-      return { ...s, region: a.id }
-    case 'yourTeam':
-      return { ...s, yourTeam: a.id }
+      return { ...s, region: a.id, camera: null }
+    case 'camera':
+      return { ...s, camera: a.camera, region: a.region }
     case 'story': {
       if (a.id === null || a.id === s.story) {
         if (!s.story) return s
         const back = s.beforeStory ?? { view: s.view, region: s.region }
-        return { ...s, story: null, beforeStory: null, view: back.view, region: back.region }
+        return { ...s, story: null, beforeStory: null, view: back.view, region: back.region, camera: null }
       }
       const before = s.beforeStory ?? { view: s.view, region: s.region }
-      return { ...s, story: a.id, beforeStory: before, view: STORY_MODE[a.id], region: null }
+      return { ...s, story: a.id, beforeStory: before, view: STORY_MODE[a.id], region: null, camera: null }
     }
     case 'hint':
       // never two at once: a new hint waits until the one on screen is gone
@@ -70,21 +71,10 @@ export function reducer(s: Selection, a: Action): Selection {
   }
 }
 
-export const YOUR_TEAM_KEY = 'doom-your-team'
-
-function stored(key: string): string | null {
-  try {
-    return localStorage.getItem(key)
-  } catch {
-    return null
-  }
-}
-
-/** First state: ?view= and ?team= from the URL, your team from localStorage. */
+/** First state from the URL: ?view=, ?team= (the card) and ?story=. */
 export function initialSelection(model: Model): Selection {
   const q = typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search)
   const id = q.get('team')
-  const mine = stored(YOUR_TEAM_KEY)
   const story = q.get('story')
   const view: View = q.get('view') === 'map' ? 'map' : q.get('view') === 'chart' ? 'chart' : isStoryId(story) ? STORY_MODE[story] : 'chart'
   return {
@@ -94,7 +84,7 @@ export function initialSelection(model: Model): Selection {
     hoveredRegion: null,
     leagues: new Set(),
     region: null,
-    yourTeam: mine && model.byId.has(mine) ? mine : null,
+    camera: null,
     story: isStoryId(story) ? story : null,
     beforeStory: isStoryId(story) ? { view: 'chart', region: null } : null,
     hint: null,

@@ -181,7 +181,6 @@ circle.hovered { stroke: var(--ink); stroke-width: 1; }
 .map-lakes path { fill: var(--map-water); stroke: none; pointer-events: none; }
 .region { stroke: var(--map-outline); stroke-width: 0.8; cursor: pointer; transition: fill 400ms ease-out; }
 .region.hot { stroke: var(--ink); stroke-width: 2; }
-.your-region { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 6 3; pointer-events: none; }
 .map-legend { font-size: 12px; margin-top: 8px; width: 240px; }
 .map-legend .ends { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 3px; }
 .map-legend .ramp { display: block; height: 10px; border-radius: 2px; }
@@ -213,12 +212,19 @@ main.home { max-width: none; padding: 0; }
   min-height: 480px; overflow: hidden; }
 .stage-layer { position: absolute; inset: 0; transition: opacity 150ms ease-out; will-change: opacity; }
 .layer-early, .layer-late { will-change: opacity; }
-.stage-layer > svg, .map-base, .map-world, .map-world > svg, .map-heat { position: absolute; inset: 0; display: block; }
+.stage-layer > svg, .map-base, .map-base > svg, .map-heat { position: absolute; inset: 0; display: block; }
 .map-base { background: var(--map-water); }
-/* the camera: each drawn layer is scaled from its top-left corner while the camera moves (MapBase) */
-.map-world { transform-origin: 0 0; will-change: transform; }
-.map-world > svg { overflow: visible; }
-.map-context path, .region, .your-region { vector-effect: non-scaling-stroke; }
+.map-base > svg, .map-heat { overflow: hidden; }
+/* the map takes pinch and drag itself, so the page never zooms or scrolls under it */
+.stage[data-view='map'] { touch-action: none; }
+.stage.gesturing .mark-btn { transition: none !important; }
+.stage.gesturing .tooltip, .stage.gesturing .leaders { visibility: hidden; }
+.map-context path, .map-lakes path, .region { vector-effect: non-scaling-stroke; }
+/* leader lines: from each spread-out mark back to a dot at the team's real spot (drawn once the camera rests) */
+.leaders { position: absolute; inset: 0; pointer-events: none; transition: opacity 200ms ease-out 100ms; }
+.leaders.moving { opacity: 0; transition: none; }
+.leaders line { stroke: #f2f0ec; stroke-opacity: 0.75; stroke-width: 1.25; }
+.leaders circle { fill: #ffffff; stroke: #121418; stroke-width: 1.25; }
 .region.focus { stroke: var(--ink); stroke-width: 2; cursor: default; }
 .region:focus-visible { outline: none; stroke: var(--ink); stroke-width: 3; }
 .map-crumb {
@@ -253,7 +259,6 @@ main.home { max-width: none; padding: 0; }
 .map-lakes path { fill: var(--map-water); stroke: none; pointer-events: none; }
 .region { stroke: var(--map-outline); stroke-width: 0.8; cursor: pointer; transition: fill 300ms ease-out; }
 .region.hot { stroke: var(--ink); stroke-width: 2; }
-.your-region { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 6 3; pointer-events: none; }
 .map-legend { position: absolute; right: 20px; bottom: 16px; font-size: 12px; width: 220px; padding: 8px 10px;
   background: color-mix(in srgb, var(--ground) 80%, transparent); border-radius: 6px; }
 .map-legend .ends { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 3px; }

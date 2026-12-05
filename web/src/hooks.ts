@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { anchorHint, hintSeen, HOVER_HINT_GAP, markHintSeen, type HintId } from './hints'
 import type { Team } from './model'
 import { storyTeams } from './storylines'
@@ -44,9 +44,12 @@ export function useTheme(): Theme {
 export function useSize<E extends HTMLElement>(fallbackW: number, fallbackH: number) {
   const ref = useRef<E>(null)
   const [size, setSize] = useState({ w: fallbackW, h: fallbackH })
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current
     if (!el || typeof ResizeObserver === 'undefined') return
+    // measured before the first paint, so nothing is drawn (or painted) at the fallback size
+    const r = el.getBoundingClientRect()
+    if (r.width > 0 && r.height > 0) setSize({ w: Math.round(r.width), h: Math.round(r.height) })
     const ro = new ResizeObserver(([e]) => {
       const w = Math.round(e.contentRect.width)
       const h = Math.round(e.contentRect.height)

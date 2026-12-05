@@ -54,11 +54,6 @@ export function TeamCard({ teams }: { teams: Team[] }) {
         <button type="button" onClick={() => go(-1)} aria-label={copy.prev}>‹</button>
         <button type="button" onClick={() => go(1)} aria-label={copy.next}>›</button>
         <a href={`/team/${encodeURIComponent(team.id)}`}>{copy.fullPage}</a>
-        {sel.yourTeam === team.id ? (
-          <span className="muted">{copy.isMine}</span>
-        ) : (
-          <button type="button" className="link" onClick={() => dispatch({ type: 'yourTeam', id: team.id })}>{copy.makeMine}</button>
-        )}
         <button type="button" className="close" onClick={close} aria-label={copy.close}>×</button>
       </nav>
       <TeamPanel team={team} />

@@ -112,6 +112,11 @@ function blur(arr: Float32Array, gw: number, gh: number, sig: number): Float32Ar
   return out
 }
 
+/** Teams further than this add a weight below exp(-12.5) (5 sigma): left out of the sum. */
+const CUT_MI = 5 * P.sigmaMi
+const CUT_RAD = CUT_MI / EARTH_MI
+const H_CUT = Math.sin(CUT_RAD / 2) ** 2 // the same cut on the haversine term
+
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16 - 0.5)
 
 /**
@@ -126,6 +131,7 @@ export function heatPixels(
   table: Uint8ClampedArray,
   mask: Uint8ClampedArray | null,
   step = 3,
+  blurPx = 7.5, // smoothing in output pixels (the Doom Map's 2.5 cells of 3 px); halve it when painting at half size
 ) {
   const gw = Math.ceil(width / step) + 1
   const gh = Math.ceil(height / step) + 1
@@ -143,7 +149,10 @@ export function heatPixels(
       let w = 0
       let s = 0
       for (const t of prepped) {
+        // teams more than CUT_MI away weigh under exp(-12.5): skip them before any trigonometry
+        if (Math.abs(t.phi - phi) > CUT_RAD) continue
         const h = Math.sin((t.phi - phi) / 2) ** 2 + cphi * t.cos * Math.sin((t.lam - lam) / 2) ** 2
+        if (h > H_CUT) continue
         const d = 2 * EARTH_MI * Math.asin(Math.min(1, Math.sqrt(h)))
         const x = Math.exp((-d * d) / two)
         w += x
@@ -152,9 +161,9 @@ export function heatPixels(
       S0[j * gw + i] = s
       W0[j * gw + i] = w
     }
-  // same smoothing in pixels as the Doom Map (2.5 cells of 3 px), whatever the grid step
-  const S = blur(S0, gw, gh, 7.5 / step)
-  const W = blur(W0, gw, gh, 7.5 / step)
+  // the same smoothing in pixels whatever the grid step
+  const S = blur(S0, gw, gh, blurPx / step)
+  const W = blur(W0, gw, gh, blurPx / step)
   const px = new Uint8ClampedArray(width * height * 4)
   for (let y = 0; y < height; y++) {
     const gy = y / step

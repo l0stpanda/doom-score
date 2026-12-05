@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Arena } from './components/Arena'
 import { Hint } from './components/Hint'
-import { FilterBar, TeamTable } from './components/Explore'
+import { FilterBar } from './components/Explore'
 import { Search } from './components/Search'
 import { TeamPanel } from './components/TeamPanel'
 import { HORIZON, type Horizon } from './config'
 import { copy } from './copy'
 import { loadDataset, type Dataset } from './data'
-import { useShowHint, useVisibleTeams } from './hooks'
+import { useShowHint } from './hooks'
 import { resetHints } from './hints'
 import { STORY_IDS } from './storylines'
 import { makeModel } from './model'
@@ -45,10 +45,11 @@ function ViewToggle() {
 function Header({ home }: { home: boolean }) {
   const { model, dispatch } = useStore()
   const ref = useRef<HTMLElement>(null)
-  // the stage fills the window under the header, whatever height the header wraps to
-  useEffect(() => {
+  // the stage fills the window under the header, whatever height the header wraps to (set before the first paint)
+  useLayoutEffect(() => {
     const el = ref.current
     if (!el || typeof ResizeObserver === 'undefined') return
+    document.documentElement.style.setProperty('--header-h', `${el.offsetHeight}px`)
     const ro = new ResizeObserver(() => document.documentElement.style.setProperty('--header-h', `${el.offsetHeight}px`))
     ro.observe(el)
     return () => ro.disconnect()
@@ -57,7 +58,6 @@ function Header({ home }: { home: boolean }) {
     <header className="site-header" ref={ref}>
       <a href="/" className="wordmark">{copy.wordmark}</a>
       <Search onPick={(t) => {
-        dispatch({ type: 'yourTeam', id: t.id })
         if (home) withTransition(() => dispatch({ type: 'select', id: t.id }))
         else window.location.href = `/?team=${encodeURIComponent(t.id)}`
       }} />
@@ -99,24 +99,12 @@ function StorylineRow() {
   )
 }
 
-function AllTeams() {
-  const { sel } = useStore()
-  const visible = useVisibleTeams()
-  return (
-    <section className="all-teams" aria-labelledby="all-h">
-      <h2 id="all-h">{copy.allTeams}</h2>
-      <TeamTable teams={visible.filter((t) => sel.region === null || t.regionId === sel.region)} />
-    </section>
-  )
-}
-
 function Home() {
   return (
     <>
       <StorylineRow />
       <main className="home">
         <Arena />
-        <AllTeams />
       </main>
       <Hint />
     </>
