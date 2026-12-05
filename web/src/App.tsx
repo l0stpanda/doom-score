@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Arena } from './components/Arena'
+import { Hint } from './components/Hint'
 import { FilterBar, TeamTable } from './components/Explore'
 import { Search } from './components/Search'
 import { TeamPanel } from './components/TeamPanel'
 import { HORIZON, type Horizon } from './config'
 import { copy } from './copy'
 import { loadDataset, type Dataset } from './data'
-import { useVisibleTeams } from './hooks'
+import { useShowHint, useVisibleTeams } from './hooks'
+import { resetHints } from './hints'
+import { STORY_IDS } from './storylines'
 import { makeModel } from './model'
 import { useStore, type View } from './store'
 import { StoreProvider } from './StoreProvider'
@@ -67,20 +70,31 @@ function Header({ home }: { home: boolean }) {
   )
 }
 
-/** Under the header: storyline chips arrive in A2; the region filter chip lives here. */
+/** Under the header: the storyline chips, and the region chip while a region is picked. */
 function StorylineRow() {
   const { model, sel, dispatch } = useStore()
-  // the row takes space only when it has something in it (storylines arrive in A2)
-  useEffect(() => {
-    document.documentElement.style.setProperty('--row-h', sel.region ? '45px' : '0px')
-  }, [sel.region])
-  if (!sel.region) return null
+  const showHint = useShowHint()
   return (
     <div className="storylines" role="group" aria-label={copy.storylinesLabel}>
-      <button type="button" className="chip active" onClick={() => dispatch({ type: 'region', id: null })}
-        aria-label={copy.regionChipClear(model.regionName(sel.region))}>
-        {copy.regionChip(model.regionName(sel.region))} <span aria-hidden="true">✕</span>
-      </button>
+      {STORY_IDS.map((id) => (
+        <button key={id} type="button" className={`chip${sel.story === id ? ' active' : ''}`} aria-pressed={sel.story === id}
+          onClick={(e) => {
+            const on = sel.story !== id
+            dispatch({ type: 'story', id })
+            if (on) showHint('story', e.currentTarget)
+          }}>
+          {copy.stories[id].chip}
+        </button>
+      ))}
+      {sel.story && (
+        <button type="button" className="link clear-story" onClick={() => dispatch({ type: 'story', id: null })}>{copy.clearStory}</button>
+      )}
+      {sel.region && (
+        <button type="button" className="chip active region-chip" onClick={() => dispatch({ type: 'region', id: null })}
+          aria-label={copy.regionChipClear(model.regionName(sel.region))}>
+          {copy.regionChip(model.regionName(sel.region))} <span aria-hidden="true">✕</span>
+        </button>
+      )}
     </div>
   )
 }
@@ -104,6 +118,7 @@ function Home() {
         <Arena />
         <AllTeams />
       </main>
+      <Hint />
     </>
   )
 }
@@ -119,10 +134,15 @@ function TeamPage({ id }: { id: string }) {
 }
 
 function HelpPage() {
+  const [reset, setReset] = useState(false)
   return (
     <main className="help-page">
       <h1>{copy.help}</h1>
       <p className="lede">{copy.helpSoon}</p>
+      <p>
+        <button type="button" className="chip" onClick={() => { resetHints(); setReset(true) }}>{copy.resetHints}</button>
+        {reset && <span className="muted" role="status"> {copy.hintsReset}</span>}
+      </p>
       <p><a className="link" href="/">{copy.backHome}</a></p>
     </main>
   )

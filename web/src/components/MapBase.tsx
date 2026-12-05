@@ -1,67 +1,96 @@
 // Map mode's base layer, in the style of ADAM-DATA/map (the Doom Map): a smoothed heat surface of the visible teams'
 // outlooks on the blue -> amber -> red palette, grey where no teams are near, region outlines on top.
-// Regions are interactive: hover for the region's average and teams; click to filter (carries over to the chart).
-// The team marks themselves live in the shared mark layer (Arena).
-import { geoPath, type GeoProjection } from 'd3-geo'
-import type { Feature, Geometry } from 'geojson'
-import { useEffect, useMemo, useRef } from 'react'
-import { feature } from 'topojson-client'
-import type { GeometryCollection } from 'topojson-specification'
+// The whole map shows only the surface and the regions; click a region to zoom in (its teams appear in the mark
+// layer, Arena). Zooming is a camera: during the move the drawn layers are scaled with a CSS transform that follows
+// exactly the path the marks take; when it settles, they are redrawn sharp at the new camera.
+import { geoPath, type GeoPath } from 'd3-geo'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { MARK } from '../config'
 import { copy } from '../copy'
-import { HEAT, colorTable, paintHeat, zOfScore } from '../heat'
+import { HEAT, zOfScore } from '../heat'
+import { paintInWorker } from '../heatJob'
 import { useTheme } from '../hooks'
-import type { Layout } from '../layout'
+import { cameraKey, mapProjection, type Camera, type Layout } from '../layout'
 import type { Team } from '../model'
-import { MIN_TEAMS_FILL, regionStats } from '../regions'
+import { mapShapes, MIN_TEAMS_FILL, regionStats } from '../regions'
 import { useStore } from '../store'
 import { TeamMark } from './marks'
 
-type Shape = Feature<Geometry, Record<string, string>>
-const tables = new Map<string, Uint8ClampedArray>()
-const tableFor = (grey: string) => tables.get(grey) ?? tables.set(grey, colorTable(grey)).get(grey)!
+// painted surfaces, so zooming back out (or into a region seen before) needs no repaint
+const painted = new Map<string, ImageData>()
+const remember = (k: string, img: ImageData) => {
+  painted.delete(k)
+  painted.set(k, img)
+  if (painted.size > 8) painted.delete(painted.keys().next().value!)
+}
+
+// drawn outlines per camera, for the same reason
+const drawnShapes = new Map<string, { path: GeoPath; context: string[]; lakes: string[]; regions: Map<string, string> }>()
+
+export const ZOOM_MS = 500
+const EASE = 'cubic-bezier(0.65, 0, 0.35, 1)' // the marks' easing (index.css .mark-btn), so layers and marks move as one
+
+/** The CSS transform that takes a layer drawn at camera `from` to where camera `to` puts it. */
+function relative(to: Camera, from: Camera): string {
+  const k = to.k / from.k
+  return `translate(${to.x - k * from.x}px, ${to.y - k * from.y}px) scale(${k})`
+}
 
 interface Props {
   W: number
   H: number
-  layout: Layout & { proj: GeoProjection }
+  layout: Layout
+  rowHeight: number
+  cam: Camera // where the camera is going (or is); keep the object stable while it does not change
+  animate: boolean // the camera is moving: scale the drawn layers, redraw when it settles
   teams: Team[] // visible teams (league filter applied)
   active: boolean // map mode is on (regions take the pointer only then)
+  showRow: boolean // a team in the "location not added yet" row is on show
 }
 
-export function MapBase({ W, H, layout, teams, active }: Props) {
+export function MapBase({ W, H, layout, rowHeight, cam, animate, teams, active, showRow }: Props) {
   const { model, sel, dispatch } = useStore()
   const theme = useTheme()
   const canvas = useRef<HTMLCanvasElement>(null)
-  const { proj } = layout
-  const shapes = useMemo(() => {
-    const topo = model.topo
-    if (!topo) return null
-    const fc = (k: string): Shape[] => {
-      const o = topo.objects[k] as GeometryCollection | undefined
-      return o ? (feature(topo, o) as unknown as { features: Shape[] }).features : []
-    }
-    return { regions: fc('regions'), lakes: fc('lakes'), context: fc('context') }
-  }, [model.topo])
+  const shapes = mapShapes(model.topo)
+
+  // the camera the vectors are drawn at catches up when the move ends
+  const [drawn, setDrawn] = useState<Camera>(cam)
+  if (!animate && cameraKey(drawn) !== cameraKey(cam)) setDrawn(cam)
+  // the camera the heat on the canvas was painted at (null = nothing painted yet)
+  const [heatCam, setHeatCam] = useState<Camera | null>(null)
+
+  const proj = useMemo(() => mapProjection(W, H, rowHeight, drawn), [W, H, rowHeight, drawn])
   const heatTeams = useMemo(
     () =>
       teams
         .filter((t) => t.lat !== null && t.lon !== null && model.score(t) !== null)
-        .map((t) => ({ lat: t.lat!, lon: t.lon!, z: zOfScore(model.score(t)!) })),
+        .map((t) => ({ lat: t.lat!, lon: t.lon!, z: zOfScore(model.score(t)!), id: t.id })),
     [teams, model],
   )
 
-  // heat surface on a canvas, masked to the regions (land with teams)
+  // heat surface on a canvas, masked to the regions (land with teams); painted once the camera is still
   useEffect(() => {
     const cv = canvas.current
     const ctx = cv?.getContext?.('2d')
-    if (!cv || !ctx || !shapes || W < 10 || H < 10) return
-    function paint(cv: HTMLCanvasElement, ctx: CanvasRenderingContext2D, regions: Shape[]) {
-      const dpr = Math.min(2, window.devicePixelRatio || 1)
-      const cw = Math.round(W * dpr)
-      const ch = Math.round(H * dpr)
+    if (animate || !cv || !ctx || !shapes || W < 10 || H < 10) return
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    const cw = Math.round(W * dpr)
+    const ch = Math.round(H * dpr)
+    const at = mapProjection(W, H, rowHeight, cam)
+    const key = `${cw}x${ch}|${rowHeight}|${cameraKey(cam)}|${theme}|${heatTeams.map((t) => t.id).join()}`
+    const show = (img: ImageData) => {
       cv.width = cw
       cv.height = ch
+      ctx.putImageData(img, 0, 0)
+      setHeatCam(cam)
+    }
+    const hit = painted.get(key)
+    if (hit) {
+      show(hit)
+      return
+    }
+    const paint = () => {
       const off = document.createElement('canvas')
       off.width = cw
       off.height = ch
@@ -73,9 +102,9 @@ export function MapBase({ W, H, layout, teams, active }: Props) {
         g.strokeStyle = '#000'
         g.lineWidth = 1.5
         g.lineJoin = 'round'
-        const land = geoPath(proj, g)
+        const land = geoPath(at, g)
         g.beginPath()
-        for (const f of regions) land(f)
+        for (const f of shapes.regions) land(f)
         g.fill()
         g.stroke()
         const d = g.getImageData(0, 0, cw, ch).data
@@ -83,59 +112,128 @@ export function MapBase({ W, H, layout, teams, active }: Props) {
         for (let i = 0; i < mask.length; i++) mask[i] = d[i * 4 + 3]
       }
       const grey = theme === 'light' ? HEAT.grey.light : HEAT.grey.dark
-      paintHeat(ctx, cw, ch, (p) => proj.invert!([p[0] / dpr, p[1] / dpr]), heatTeams, tableFor(grey), mask, Math.round(6 * dpr))
+      // the surface itself is computed in a worker; a newer camera, size or team set makes this result stale
+      paintInWorker({ W, H, rowHeight, cam, dpr, cw, ch, teams: heatTeams, mask, grey, step: Math.round(6 * dpr) }).then((px) => {
+        if (stale) return
+        const img = new ImageData(new Uint8ClampedArray(px.buffer as ArrayBuffer), cw, ch)
+        remember(key, img)
+        show(img)
+      })
     }
-    // paint when the browser is idle; a newer size or team set cancels a pending paint
+    // start when the browser is idle; a newer camera, size or team set cancels a pending paint
+    let stale = false
     const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 50))
     const cancel = window.cancelIdleCallback ?? window.clearTimeout
-    const job = idle(() => paint(cv, ctx, shapes.regions), { timeout: 400 })
-    return () => cancel(job)
-  }, [W, H, proj, shapes, heatTeams, theme])
+    const job = idle(paint, { timeout: 200 })
+    return () => {
+      stale = true
+      cancel(job)
+    }
+  }, [W, H, rowHeight, cam, animate, shapes, heatTeams, theme])
 
-  if (!shapes) return null
-  const path = geoPath(proj)
+  // the drawn shapes, recomputed only when the drawn camera or the stage changes (not on hover); kept per camera
+  const d = useMemo(() => {
+    if (!shapes) return null
+    const key = `${W}x${H}|${rowHeight}|${cameraKey(drawn)}`
+    const hit = drawnShapes.get(key)
+    if (hit) return hit
+    const path = geoPath(proj)
+    const out = {
+      path,
+      context: shapes.context.map((f) => path(f) ?? ''),
+      lakes: shapes.lakes.map((f) => path(f) ?? ''),
+      regions: new Map(shapes.regions.map((f) => [f.properties.region_id, path(f) ?? ''])),
+    }
+    drawnShapes.set(key, out)
+    if (drawnShapes.size > 8) drawnShapes.delete(drawnShapes.keys().next().value!)
+    return out
+  }, [proj, shapes, W, H, rowHeight, drawn])
+
+  if (!shapes || !d) return null
+  const path = d.path
   const stats = regionStats(model, teams)
   const you = sel.yourTeam ? model.byId.get(sel.yourTeam) : undefined
-  const tip = sel.hoveredRegion ? stats.get(sel.hoveredRegion) : undefined
-  const tipShape = sel.hoveredRegion ? shapes.regions.find((f) => f.properties.region_id === sel.hoveredRegion) : undefined
+  const zoomed = sel.region
+  const tip = sel.hoveredRegion && sel.hoveredRegion !== zoomed && !animate ? stats.get(sel.hoveredRegion) : undefined
+  const tipShape = tip ? shapes.regions.find((f) => f.properties.region_id === tip.id) : undefined
   const tipAt = tipShape ? path.centroid(tipShape) : null
   const hoveredTeam = sel.hovered ? model.byId.get(sel.hovered) : undefined
   const hotRegion = sel.hoveredRegion ?? hoveredTeam?.regionId ?? null
-  const regionPath = (id: string) => path(shapes.regions.find((f) => f.properties.region_id === id)!) ?? ''
+  const regionPath = (id: string) => d.regions.get(id) ?? ''
   const stops = HEAT.lut.filter((_, i) => i % 15 === 0 || i === 255).map((c, i, a) => `${c} ${((i / (a.length - 1)) * 100).toFixed(1)}%`)
   const grey = theme === 'light' ? HEAT.grey.light : HEAT.grey.dark
+  const moving = animate ? `transform ${ZOOM_MS}ms ${EASE}` : 'none'
+  const move: CSSProperties = { transform: relative(cam, drawn), transition: moving }
+  const heatMove: CSSProperties = heatCam ? { transform: relative(cam, heatCam), transition: moving } : { opacity: 0 }
+  const zoomTo = (id: string) => {
+    if (id !== zoomed) dispatch({ type: 'region', id })
+  }
+  const label = (id: string, name: string) => {
+    const r = stats.get(id)
+    const few = !r || r.teams.length < MIN_TEAMS_FILL
+    return `${name}: ${r && !few ? copy.map.average(r.mean!) : copy.map.tooFew}, ${copy.map.teams(r?.teams.length ?? 0)}`
+  }
 
   return (
     <div className="map-base">
-      <svg className="layer-early" viewBox={`0 0 ${W} ${H}`} width={W} height={H} aria-hidden="true">
-        <rect width={W} height={H} className="map-water" />
-        <g className="map-context">
-          {shapes.context.map((f, i) => <path key={i} d={path(f) ?? ''} />)}
-        </g>
-      </svg>
-      <canvas ref={canvas} className="map-heat layer-late" style={{ width: W, height: H }} aria-hidden="true" />
-      <svg className="layer-late" viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={copy.map.label}>
-        <g className="map-lakes">
-          {shapes.lakes.map((f, i) => <path key={i} d={path(f) ?? ''} />)}
-        </g>
-        {shapes.regions.map((f) => {
-          const id = f.properties.region_id
-          const r = stats.get(id)
-          const few = !r || r.teams.length < MIN_TEAMS_FILL
-          return (
-            <path key={id} d={path(f) ?? ''} className={`region${hotRegion === id ? ' hot' : ''}`}
-              fill={sel.region !== null && sel.region !== id ? 'var(--map-dim)' : 'transparent'}
-              pointerEvents={active ? undefined : 'none'}
-              onMouseEnter={() => dispatch({ type: 'hoverRegion', id })}
-              onMouseLeave={() => dispatch({ type: 'hoverRegion', id: null })}
-              onClick={() => dispatch({ type: 'region', id: sel.region === id ? null : id })}>
-              <title>{`${f.properties.name}: ${r && !few ? copy.map.average(r.mean!) : copy.map.tooFew}, ${copy.map.teams(r?.teams.length ?? 0)}`}</title>
-            </path>
-          )
-        })}
-        {you?.regionId && <path className="your-region" d={regionPath(you.regionId)} />}
-        {layout.row && <text x={16} y={layout.row.top + 10} className="row-label">{copy.rows[layout.row.label]}</text>}
-      </svg>
+      <div className="map-world" style={move}>
+        <svg className="layer-early" viewBox={`0 0 ${W} ${H}`} width={W} height={H} aria-hidden="true">
+          <g className="map-context">
+            {d.context.map((p, i) => <path key={i} d={p} />)}
+          </g>
+        </svg>
+      </div>
+      <div className="map-world" style={heatMove}>
+        <canvas ref={canvas} className="map-heat layer-late" style={{ width: W, height: H }} aria-hidden="true" />
+      </div>
+      <div className="map-world" style={move}>
+        <svg className="layer-late" viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={copy.map.label}>
+          <g className="map-lakes">
+            {d.lakes.map((p, i) => <path key={i} d={p} />)}
+          </g>
+          {shapes.regions.map((f) => {
+            const id = f.properties.region_id
+            const cls = `region${hotRegion === id ? ' hot' : ''}${zoomed === id ? ' focus' : ''}`
+            return (
+              <path key={id} d={regionPath(id)} className={cls}
+                fill={zoomed !== null && zoomed !== id ? 'var(--map-dim)' : 'transparent'}
+                pointerEvents={active ? undefined : 'none'}
+                role="button" tabIndex={active && zoomed !== id ? 0 : -1}
+                aria-label={copy.map.zoomIn(label(id, f.properties.name))}
+                onMouseEnter={() => dispatch({ type: 'hoverRegion', id })}
+                onMouseLeave={() => dispatch({ type: 'hoverRegion', id: null })}
+                onFocus={() => dispatch({ type: 'hoverRegion', id })}
+                onBlur={() => dispatch({ type: 'hoverRegion', id: null })}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    zoomTo(id)
+                  }
+                }}
+                onClick={() => zoomTo(id)}>
+                <title>{label(id, f.properties.name)}</title>
+              </path>
+            )
+          })}
+          {you?.regionId && <path className="your-region" d={regionPath(you.regionId)} />}
+        </svg>
+      </div>
+      {showRow && layout.row && <span className="map-row-label layer-late" style={{ top: layout.row.top - 4 }}>{copy.rows[layout.row.label]}</span>}
+      {active && (
+        <nav className="map-crumb layer-late" aria-label={copy.map.allRegions}>
+          {zoomed ? (
+            <>
+              <button type="button" className="crumb-back" aria-label={copy.map.zoomOut} onClick={() => dispatch({ type: 'region', id: null })}>
+                ← {copy.map.allRegions}
+              </button>
+              <span aria-hidden="true">›</span>
+              <strong>{model.regionName(zoomed)}</strong>
+            </>
+          ) : (
+            <span className="muted">{copy.map.clickRegion}</span>
+          )}
+        </nav>
+      )}
       {active && tip && tipAt && (
         <div className="tooltip" role="status" style={{ left: tipAt[0], top: tipAt[1] }}>
           <strong>{tip.name}</strong>

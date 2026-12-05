@@ -177,7 +177,6 @@ circle.hovered { stroke: var(--ink); stroke-width: 1; }
 /* ---- logos, map, explore layout, theme ---- */
 .team-mark image { pointer-events: none; }
 .dot { cursor: pointer; }
-.map-water { fill: var(--map-water); }
 .map-context path { fill: var(--map-context); stroke: var(--map-context-line); stroke-width: 0.5; }
 .map-lakes path { fill: var(--map-water); stroke: none; pointer-events: none; }
 .region { stroke: var(--map-outline); stroke-width: 0.8; cursor: pointer; transition: fill 400ms ease-out; }
@@ -193,7 +192,7 @@ circle.hovered { stroke: var(--ink); stroke-width: 1; }
 .theme-toggle { white-space: nowrap; }
 
 /* ---- the arena: header toggle, storylines row, stage, marks, card ---- */
-:root { --header-h: 57px; --row-h: 0px; }
+:root { --header-h: 57px; --row-h: 45px; }
 .site-header { flex-wrap: wrap; gap: 16px; row-gap: 6px; }
 .site-header .search input { width: 180px; }
 .site-header .filter-bar { margin: 0; gap: 6px; }
@@ -202,7 +201,7 @@ circle.hovered { stroke: var(--ink); stroke-width: 1; }
 .view-toggle button { font-family: var(--display); font-weight: 700; font-size: 18px; letter-spacing: 0.02em; padding: 3px 20px; }
 .view-toggle button[aria-pressed='true'] { background: var(--ink); color: var(--ground); }
 .storylines {
-  position: sticky; top: var(--header-h); z-index: 9; display: flex; gap: 8px; align-items: center; min-height: 45px; box-sizing: border-box;
+  position: sticky; top: var(--header-h); z-index: 9; display: flex; gap: 8px; align-items: center; height: var(--row-h); box-sizing: border-box; flex-wrap: nowrap;
   padding: 6px 16px; overflow-x: auto; background: var(--ground); border-bottom: 1px solid var(--rule);
 }
 .chip.active { border-color: var(--ink); font-weight: 600; }
@@ -214,15 +213,42 @@ main.home { max-width: none; padding: 0; }
   min-height: 480px; overflow: hidden; }
 .stage-layer { position: absolute; inset: 0; transition: opacity 150ms ease-out; will-change: opacity; }
 .layer-early, .layer-late { will-change: opacity; }
-.stage-layer > svg, .map-base, .map-base > svg, .map-heat { position: absolute; inset: 0; display: block; }
-.map-base > svg { overflow: hidden; }
+.stage-layer > svg, .map-base, .map-world, .map-world > svg, .map-heat { position: absolute; inset: 0; display: block; }
+.map-base { background: var(--map-water); }
+/* the camera: each drawn layer is scaled from its top-left corner while the camera moves (MapBase) */
+.map-world { transform-origin: 0 0; will-change: transform; }
+.map-world > svg { overflow: visible; }
+.map-context path, .region, .your-region { vector-effect: non-scaling-stroke; }
+.region.focus { stroke: var(--ink); stroke-width: 2; cursor: default; }
+.region:focus-visible { outline: none; stroke: var(--ink); stroke-width: 3; }
+.map-crumb {
+  position: absolute; top: 12px; left: 16px; z-index: 5; display: flex; gap: 8px; align-items: center; font-size: 13px;
+  padding: 4px 10px; border-radius: 6px; background: color-mix(in srgb, var(--ground) 80%, transparent);
+}
+.map-crumb .crumb-back { padding: 0; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.map-row-label { position: absolute; left: 16px; font-size: 12px; color: var(--muted-ink); pointer-events: none; }
+.stage-caption {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 5; margin: 0; max-width: min(80%, 640px);
+  padding: 4px 12px; border-radius: 6px; font-size: 14px; font-weight: 600; text-align: center; pointer-events: none;
+  background: color-mix(in srgb, var(--ground) 85%, transparent);
+}
+.storylines .chip { white-space: nowrap; flex: none; }
+.storylines .clear-story { flex: none; font-size: 13px; }
+.storylines .region-chip { margin-left: 8px; }
+.hint {
+  position: fixed; z-index: 50; transform: translate(-50%, 10px); max-width: 240px; padding: 6px 10px; border-radius: 6px;
+  background: var(--ink); color: var(--ground); font-size: 13px; font-weight: 600; pointer-events: none;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.35); animation: hint-in 150ms ease-out;
+}
+.hint.above { transform: translate(-50%, calc(-100% - 10px)); }
+@keyframes hint-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hint { animation: none; } }
 .stage[data-view='chart'] .map-layer, .stage[data-view='map'] .chart-layer { opacity: 0; pointer-events: none; }
 /* staged switch: base crossfades first (150 ms), marks move (400 ms from 150 ms), then labels / regions fade in */
 .layer-early, .layer-late { transition: opacity 150ms ease-out; }
 .stage[data-view='chart'] .chart-layer .layer-late, .stage[data-view='map'] .map-layer .layer-late { opacity: 1; transition-delay: 550ms; }
 .stage[data-view='chart'] .map-layer .layer-late, .stage[data-view='map'] .chart-layer .layer-late { opacity: 0; transition-delay: 0ms; }
 .row-label { font-size: 12px; fill: var(--muted-ink); }
-.map-water { fill: var(--map-water); }
 .map-context path { fill: var(--map-context); stroke: var(--map-context-line); stroke-width: 0.5; }
 .map-lakes path { fill: var(--map-water); stroke: none; pointer-events: none; }
 .region { stroke: var(--map-outline); stroke-width: 0.8; cursor: pointer; transition: fill 300ms ease-out; }

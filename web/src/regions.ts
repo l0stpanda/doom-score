@@ -1,6 +1,31 @@
 // Region statistics for the map and its headline. Computed from the data; nothing here names a region or league.
+import type { Feature, Geometry } from 'geojson'
+import { feature } from 'topojson-client'
+import type { GeometryCollection, Topology } from 'topojson-specification'
 import { REGION_GAP_THRESHOLD } from './config'
 import type { Model, Team } from './model'
+
+export type Shape = Feature<Geometry, Record<string, string>>
+export interface MapShapes {
+  regions: Shape[]
+  lakes: Shape[]
+  context: Shape[]
+}
+
+const shapeCache = new WeakMap<Topology, MapShapes>()
+/** The map's region, lake and context shapes from the topology (computed once per topology). */
+export function mapShapes(topo: Topology | null): MapShapes | null {
+  if (!topo) return null
+  const hit = shapeCache.get(topo)
+  if (hit) return hit
+  const fc = (k: string): Shape[] => {
+    const o = topo.objects[k] as GeometryCollection | undefined
+    return o ? (feature(topo, o) as unknown as { features: Shape[] }).features : []
+  }
+  const out = { regions: fc('regions'), lakes: fc('lakes'), context: fc('context') }
+  shapeCache.set(topo, out)
+  return out
+}
 
 export interface RegionStat {
   id: string

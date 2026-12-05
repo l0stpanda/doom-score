@@ -1,8 +1,9 @@
 // The team card: a side panel (~380px) over the stage on desktop, a half-height bottom sheet on phones.
 // Holds the full TeamPanel plus Prev / Next (visible teams by band, then name), "Make this my team" and "Full page".
 // Esc closes; arrow keys step Prev / Next. Opening and closing use the View Transitions API where available.
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { copy } from '../copy'
+import { useShowHint } from '../hooks'
 import type { Team } from '../model'
 import { useStore } from '../store'
 import { withTransition } from '../transition'
@@ -19,6 +20,14 @@ export function TeamCard({ teams }: { teams: Team[] }) {
     dispatch({ type: 'select', id: order[j].id })
   }
   const close = () => withTransition(() => dispatch({ type: 'select', id: null }))
+
+  // first card: point at the bars that add up to the score
+  const box = useRef<HTMLElement>(null)
+  const showHint = useShowHint()
+  const teamId = team?.id
+  useEffect(() => {
+    if (teamId) showHint('card', box.current?.querySelector('.pillars'))
+  }, [teamId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!team) return
@@ -40,7 +49,7 @@ export function TeamCard({ teams }: { teams: Team[] }) {
 
   if (!team) return null
   return (
-    <aside className="team-card" aria-label={team.name}>
+    <aside className="team-card" aria-label={team.name} ref={box}>
       <nav className="card-nav">
         <button type="button" onClick={() => go(-1)} aria-label={copy.prev}>‹</button>
         <button type="button" onClick={() => go(1)} aria-label={copy.next}>›</button>

@@ -115,11 +115,10 @@ function blur(arr: Float32Array, gw: number, gh: number, sig: number): Float32Ar
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16 - 0.5)
 
 /**
- * Paint the surface into ctx (width x height device px). invert: device px -> [lon, lat].
- * mask: alpha per pixel (land = 255), or null.
+ * The surface as RGBA pixels (width x height device px). invert: device px -> [lon, lat].
+ * mask: alpha per pixel (land = 255), or null. Pure: runs in the heat worker as well as on the page.
  */
-export function paintHeat(
-  ctx: CanvasRenderingContext2D,
+export function heatPixels(
   width: number,
   height: number,
   invert: (p: [number, number]) => [number, number] | null,
@@ -156,8 +155,7 @@ export function paintHeat(
   // same smoothing in pixels as the Doom Map (2.5 cells of 3 px), whatever the grid step
   const S = blur(S0, gw, gh, 7.5 / step)
   const W = blur(W0, gw, gh, 7.5 / step)
-  const img = ctx.createImageData(width, height)
-  const px = img.data
+  const px = new Uint8ClampedArray(width * height * 4)
   for (let y = 0; y < height; y++) {
     const gy = y / step
     const j0 = Math.min(gh - 2, Math.floor(gy))
@@ -185,5 +183,5 @@ export function paintHeat(
       px[p + 3] = ma
     }
   }
-  ctx.putImageData(img, 0, 0)
+  return px
 }

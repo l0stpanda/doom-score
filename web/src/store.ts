@@ -1,7 +1,9 @@
 // The selection store: state, actions and the hook views use. Views read and write only this, never each other.
 // The provider component lives in StoreProvider.tsx (kept apart so fast refresh works).
 import { createContext, useContext } from 'react'
+import type { HintAt } from './hints'
 import type { Model } from './model'
+import { isStoryId, STORY_MODE, type StoryId } from './storylines'
 
 export type View = 'chart' | 'map'
 
@@ -11,8 +13,11 @@ export interface Selection {
   hovered: string | null
   hoveredRegion: string | null
   leagues: Set<string> // empty = all leagues
-  region: string | null // region filter (click on the map; carries over to the chart)
+  region: string | null // region filter and map zoom (click a region; carries over to the chart)
   yourTeam: string | null // set by search or "Make this my team"; kept in localStorage
+  story: StoryId | null // active storyline (?story=)
+  beforeStory: { view: View; region: string | null } | null // the view to restore when the storyline is cleared
+  hint: HintAt | null // the one first-time hint on screen
 }
 
 export type Action =
@@ -24,6 +29,8 @@ export type Action =
   | { type: 'clearFilters' }
   | { type: 'region'; id: string | null }
   | { type: 'yourTeam'; id: string | null }
+  | { type: 'story'; id: StoryId | null } // the active chip again, or null: clear and restore
+  | { type: 'hint'; at: HintAt | null }
 
 export function reducer(s: Selection, a: Action): Selection {
   switch (a.type) {
@@ -47,6 +54,19 @@ export function reducer(s: Selection, a: Action): Selection {
       return { ...s, region: a.id }
     case 'yourTeam':
       return { ...s, yourTeam: a.id }
+    case 'story': {
+      if (a.id === null || a.id === s.story) {
+        if (!s.story) return s
+        const back = s.beforeStory ?? { view: s.view, region: s.region }
+        return { ...s, story: null, beforeStory: null, view: back.view, region: back.region }
+      }
+      const before = s.beforeStory ?? { view: s.view, region: s.region }
+      return { ...s, story: a.id, beforeStory: before, view: STORY_MODE[a.id], region: null }
+    }
+    case 'hint':
+      // never two at once: a new hint waits until the one on screen is gone
+      if (a.at && s.hint) return s
+      return { ...s, hint: a.at }
   }
 }
 
@@ -65,14 +85,19 @@ export function initialSelection(model: Model): Selection {
   const q = typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search)
   const id = q.get('team')
   const mine = stored(YOUR_TEAM_KEY)
+  const story = q.get('story')
+  const view: View = q.get('view') === 'map' ? 'map' : q.get('view') === 'chart' ? 'chart' : isStoryId(story) ? STORY_MODE[story] : 'chart'
   return {
-    view: q.get('view') === 'map' ? 'map' : 'chart',
+    view,
     selected: id && model.byId.has(id) ? id : null,
     hovered: null,
     hoveredRegion: null,
     leagues: new Set(),
     region: null,
     yourTeam: mine && model.byId.has(mine) ? mine : null,
+    story: isStoryId(story) ? story : null,
+    beforeStory: isStoryId(story) ? { view: 'chart', region: null } : null,
+    hint: null,
   }
 }
 

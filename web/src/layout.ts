@@ -1,8 +1,8 @@
 // Where every team mark sits in each stage mode. Pure functions of the teams, the stage size and the mark size, so the
 // same marks (keyed by team_id) can glide between modes. Nothing here names a league or a team.
-import { geoConicConformal, type GeoProjection } from 'd3-geo'
+import { geoConicConformal, geoPath, type GeoProjection } from 'd3-geo'
 import { scaleLinear } from 'd3-scale'
-import type { Polygon } from 'geojson'
+import type { Feature, Polygon } from 'geojson'
 import type { Model, Team } from './model'
 
 export interface Pos {
@@ -101,18 +101,78 @@ export function chartLayout(model: Model, teams: Team[], W: number, H: number, s
 // the part of North America with teams (same crop as ADAM-DATA/map)
 const CROP: Polygon = { type: 'Polygon', coordinates: [[[-127, 24], [-128, 56], [-60, 56], [-52, 47], [-66, 24], [-127, 24]]] }
 
-/** The map projection for a stage, leaving room for the "location not added yet" row. */
-export function mapProjection(W: number, H: number, rowHeight: number): GeoProjection {
-  return geoConicConformal().parallels([30, 52]).rotate([96, 0]).fitExtent([[16, 16], [W - 16, H - 16 - rowHeight]], CROP)
+/** A zoom of the map: screen point = k * (point at the whole-map view) + (x, y). */
+export interface Camera {
+  k: number
+  x: number
+  y: number
+}
+export const WHOLE_MAP: Camera = { k: 1, x: 0, y: 0 }
+export const cameraKey = (c: Camera) => `${c.k.toFixed(3)},${c.x.toFixed(1)},${c.y.toFixed(1)}`
+
+/** Height of the bottom row the map leaves for teams without a location. */
+export const mapRowHeight = (teams: Team[], W: number, size: number) =>
+  rowBand(teams.filter((t) => t.lat === null || t.lon === null).length, W, size, 16).height
+
+/** The map projection for a stage, leaving room for the "location not added yet" row, zoomed by `cam`. */
+export function mapProjection(W: number, H: number, rowHeight: number, cam: Camera = WHOLE_MAP): GeoProjection {
+  const p = geoConicConformal().parallels([30, 52]).rotate([96, 0]).fitExtent([[16, 16], [W - 16, H - 16 - rowHeight]], CROP)
+  if (cam.k === 1 && cam.x === 0 && cam.y === 0) return p
+  const [tx, ty] = p.translate()
+  return p.scale(p.scale() * cam.k).translate([tx * cam.k + cam.x, ty * cam.k + cam.y])
+}
+
+const PAD_MI = 150 // frame padding round a region's teams (as the Doom Map)
+const MIN_ZOOM = 1.85
+const MAX_ZOOM = 8
+
+/**
+ * The camera that frames one region (the Doom Map's rule): its teams padded ~150 miles on every side, so the region
+ * outline and its dimmed neighbours stay in view; a region without teams frames its own shape.
+ */
+export function regionCamera(W: number, H: number, rowHeight: number, teams: Team[], shape: Feature | undefined): Camera {
+  const base = mapProjection(W, H, rowHeight)
+  const Hm = H - rowHeight
+  const pts: [number, number][] = []
+  for (const t of teams) {
+    if (t.lat === null || t.lon === null) continue
+    const dLat = PAD_MI / 69.05
+    const dLon = PAD_MI / (69.17 * Math.cos((t.lat * Math.PI) / 180))
+    for (const [a, b] of [[0, 0], [dLon, 0], [-dLon, 0], [0, dLat], [0, -dLat]]) {
+      const p = base([t.lon + a, t.lat + b])
+      if (p) pts.push(p)
+    }
+  }
+  let x0: number, y0: number, x1: number, y1: number
+  if (pts.length) {
+    x0 = Math.min(...pts.map((p) => p[0]))
+    x1 = Math.max(...pts.map((p) => p[0]))
+    y0 = Math.min(...pts.map((p) => p[1]))
+    y1 = Math.max(...pts.map((p) => p[1]))
+  } else if (shape) {
+    const [[a, b], [c, d]] = geoPath(base).bounds(shape)
+    x0 = Math.max(a, 0)
+    y0 = Math.max(b, 0)
+    x1 = Math.min(c, W)
+    y1 = Math.min(d, Hm)
+  } else return WHOLE_MAP
+  const cx = (x0 + x1) / 2
+  const cy = (y0 + y1) / 2
+  const bw = Math.max(x1 - x0, W * 0.22)
+  const bh = Math.max(y1 - y0, Hm * 0.22)
+  const k = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, 0.96 * Math.min(W / bw, Hm / bh)))
+  return { k: +k.toFixed(3), x: Math.round(W / 2 - k * cx), y: Math.round(Hm / 2 - k * cy) }
 }
 
 /** Map mode: each team at its city; teams sharing a city fan into a tight cluster, clusters pushed apart a little. */
-export function mapLayout(teams: Team[], W: number, H: number, size: number): Layout & { proj: GeoProjection } {
+export function mapLayout(
+  teams: Team[], W: number, H: number, size: number, cam: Camera = WHOLE_MAP, rowSize = size,
+): Layout & { proj: GeoProjection } {
   const pos = new Map<string, Pos>()
   const located = teams.filter((t) => t.lat !== null && t.lon !== null)
   const rest = teams.filter((t) => t.lat === null || t.lon === null).sort((a, b) => a.league.localeCompare(b.league) || a.name.localeCompare(b.name))
-  const band = rowBand(rest.length, W, size, 16)
-  const proj = mapProjection(W, H, band.height)
+  const band = rowBand(rest.length, W, rowSize, 16) // the row keeps its size when zoomed, so the map does not shift
+  const proj = mapProjection(W, H, band.height, cam)
   const pts = new Map<string, [number, number]>()
   for (const t of located) {
     const p = proj([t.lon!, t.lat!])
@@ -147,5 +207,5 @@ export function mapLayout(teams: Team[], W: number, H: number, size: number): La
     if (!moved) break
   }
   toPos(clusters, pos)
-  return { pos, plot: { l: 16, r: W - 16, t: 16, b: H - 16 - band.height }, row: placeRow(rest, pos, W, H, size, 16, 'noLocation'), proj }
+  return { pos, plot: { l: 16, r: W - 16, t: 16, b: H - 16 - band.height }, row: placeRow(rest, pos, W, H, rowSize, 16, 'noLocation'), proj }
 }

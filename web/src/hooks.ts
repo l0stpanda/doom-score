@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { anchorHint, hintSeen, HOVER_HINT_GAP, markHintSeen, type HintId } from './hints'
 import type { Team } from './model'
+import { storyTeams } from './storylines'
 import { currentTheme, type Theme } from './theme'
 import { useStore } from './store'
 
@@ -68,4 +70,22 @@ export function useReducedMotion(): boolean {
     return () => q.removeEventListener?.('change', on)
   }, [])
   return r
+}
+
+/** Show a first-time hint by an element: once ever, and only when no other hint is on screen. */
+export function useShowHint() {
+  const { sel, dispatch } = useStore()
+  const busy = sel.hint !== null
+  return (id: HintId, el: Element | null | undefined) => {
+    if (busy || !el || hintSeen(id)) return
+    markHintSeen(id)
+    dispatch({ type: 'hint', at: anchorHint(id, el, id === 'hover' ? HOVER_HINT_GAP : 0) })
+  }
+}
+
+/** The active storyline's teams among the visible ones (null when no storyline is on). */
+export function useStoryTeams(): Set<string> | null {
+  const { model, sel } = useStore()
+  const visible = useVisibleTeams()
+  return useMemo(() => (sel.story ? new Set(storyTeams(model, visible, sel.story).map((t) => t.id)) : null), [model, visible, sel.story])
 }

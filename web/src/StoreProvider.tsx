@@ -17,8 +17,10 @@ export function StoreProvider({ model, children }: { model: Model; children: Rea
     else url.searchParams.delete('team')
     if (sel.view === 'map') url.searchParams.set('view', 'map')
     else url.searchParams.delete('view')
+    if (sel.story) url.searchParams.set('story', sel.story)
+    else url.searchParams.delete('story')
     if (url.href !== window.location.href) window.history.replaceState(null, '', url)
-  }, [sel.selected, sel.view])
+  }, [sel.selected, sel.view, sel.story])
 
   // your team is remembered on this device
   useEffect(() => {
