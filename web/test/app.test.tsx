@@ -276,10 +276,14 @@ describe('A1: stage and switch', () => {
       for (let j = i + 1; j < ps.length; j++) expect(Math.hypot(ps[i][0] - ps[j][0], ps[i][1] - ps[j][1])).toBeGreaterThanOrEqual(20)
   })
 
-  it('hover shows one line: name, score and nickname', () => {
+  it('hover shows the name, then doom and win % on their own lines', () => {
     home()
     fireEvent.mouseEnter(mark('Colorado Rockies'))
-    expect(within(stage()).getByRole('status').textContent).toBe('Colorado Rockies · 96 · Truly doomed')
+    const tip = within(stage()).getByRole('status')
+    expect(tip.querySelector('.tip-name')!.textContent).toBe('Colorado Rockies')
+    expect([...tip.querySelectorAll('dt, dd')].map((e) => e.textContent)).toEqual(['Doom', '96', 'Win %', '.358'])
+    fireEvent.mouseEnter(mark('Green Bay Packers'))
+    expect([...within(stage()).getByRole('status').querySelectorAll('dd')].map((e) => e.textContent)[0]).toBe('–')
   })
 
   it('marks are 28px with one league shown, 20px with all', () => {

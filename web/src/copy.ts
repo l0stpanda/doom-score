@@ -15,7 +15,6 @@ export const copy = {
   notScored: 'Not scored yet',
   noThreeSeason: 'No three-season outlook for this league yet.',
   expansion: 'Estimated record',
-  expansionCluster: (n: number) => `${n} expansion teams, estimated record`,
   rangeCaption: 'Likely range',
   historyCaption: 'Dots: what happened',
   demo: 'Demo data, not a real score',
@@ -77,7 +76,9 @@ export const copy = {
   storylinesLabel: 'Storylines',
   regionChip: (region: string) => `Region: ${region}`,
   regionChipClear: (region: string) => `Clear region filter: ${region}`,
-  // the hover line, the team panel and the team page
+  // the hover card: name, then doom and win % on their own lines
+  tip: { doom: 'Doom', win: 'Win %', none: '–', est: 'est.', pct: (w: number) => w.toFixed(3).replace(/^0/, '') },
+  // the team panel and the team page
   why: (pillar: string, up: boolean) => (up ? `${pillar} is pushing their doom up the most.` : `${pillar} is keeping their doom down the most.`),
   quadrantLine: {
     doomedNow: 'Struggling now, and the outlook says it lasts.',

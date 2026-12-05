@@ -288,7 +288,12 @@ main.home { max-width: none; padding: 0; }
 .mark-btn .direct.left { right: calc(100% + 10px); }
 /* in a bottom row the neighbours sit either side, so the name goes above, after the row label */
 .mark-btn .direct.above { left: 0; top: auto; bottom: calc(100% + 6px); transform: none; }
-.mark-tip { transform: translate(20px, -50%); z-index: 6; padding: 6px 12px; border-radius: 999px; font-size: 14px; }
+.mark-tip { transform: translate(16px, -50%); z-index: 6; padding: 6px 10px; border-radius: 8px; font-size: 12px; line-height: 1.35;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.35); }
+.mark-tip .tip-name { display: block; font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+.mark-tip dl { display: grid; grid-template-columns: auto auto; gap: 0 12px; margin: 0; }
+.mark-tip dt { color: var(--muted-ink); }
+.mark-tip dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .stage .tooltip { z-index: 6; }
 .stage[data-motion='off'] *, .stage[data-motion='off'] { transition: none !important; animation: none !important; }
 

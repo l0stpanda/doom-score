@@ -132,6 +132,7 @@ export function Arena() {
   const hovered = sel.hovered ? model.byId.get(sel.hovered) : undefined
   const hoveredPos = hovered ? lay.pos.get(hovered.id) : undefined
   const hs = hovered ? model.score(hovered) : null
+  const hw = hovered ? model.winPct(hovered) : null
   const rowShown = lay.row !== null && order.some((t) => opacity(t) > 0 && (lay.pos.get(t.id)?.y ?? 0) >= lay.row!.top)
   const regionStat = sel.region ? regionStats(model, visible).get(sel.region) : undefined
   const caption = sel.story
@@ -207,19 +208,17 @@ export function Arena() {
       </div>
       {hovered && hoveredPos && opacity(hovered) > 0 && (
         <div className="tooltip mark-tip" role="status"
-          style={{ left: hoveredPos.x, top: hoveredPos.y, transform: hoveredPos.x > W - 300 ? 'translate(calc(-100% - 18px), -50%)' : undefined }}>
-          <strong>{hovered.name}</strong>
-          {hs === null ? (
-            <> · <span className="muted">{copy.notScored}</span></>
-          ) : (
-            <>
-              {' · '}<strong style={{ color: `var(--band-${model.band(hs).key}-ink)` }}>{hs}</strong>
-              {' · '}{model.quadrantName(hovered) ?? model.band(hs).label}
-            </>
-          )}
-          {hoveredPos.cluster > 1 && sel.view === 'chart' && hovered.expansion && (
-            <span className="muted"> · {copy.expansionCluster(hoveredPos.cluster)}</span>
-          )}
+          style={{ left: hoveredPos.x, top: hoveredPos.y, transform: hoveredPos.x > W - 220 ? 'translate(calc(-100% - 16px), -50%)' : undefined }}>
+          <strong className="tip-name">{hovered.name}</strong>
+          <dl>
+            <dt>{copy.tip.doom}</dt>
+            <dd style={hs === null ? undefined : { color: `var(--band-${model.band(hs).key}-ink)` }}>{hs ?? copy.tip.none}</dd>
+            <dt>{copy.tip.win}</dt>
+            <dd>
+              {hw === null ? copy.tip.none : copy.tip.pct(hw)}
+              {hw !== null && hovered.expansion && <span className="muted"> {copy.tip.est}</span>}
+            </dd>
+          </dl>
         </div>
       )}
       <Dock teams={visible} open={sel.selected !== null} />
