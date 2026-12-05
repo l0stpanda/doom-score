@@ -2,7 +2,6 @@
 
 export type Horizon = '1yr' | '3yr'
 export const HORIZON: Horizon = '1yr' // open decision 1: default next season
-export const PILLAR_VIEW: 'both' | 'drive' | 'stand' = 'both' // open decision 2
 
 export const PILLARS = [
   'Record',

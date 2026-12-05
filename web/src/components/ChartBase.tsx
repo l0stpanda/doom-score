@@ -1,12 +1,17 @@
 // Chart mode's base layer: axes, ticks at 0/50/100, dashed lines at 50/50, quadrant names in the corners.
-// The marks themselves live in the shared mark layer (Arena), so they can move between modes.
+// The marks themselves live in the shared mark layer (Arena), so they can move between modes. When the plot's height
+// changes with `glide` (the team panel opening or closing) the axes glide to it in step with the marks' CSS move.
 import { scaleLinear } from 'd3-scale'
 import { QUADRANTS } from '../config'
 import { copy } from '../copy'
+import { useGlide } from '../hooks'
 import type { Layout } from '../layout'
 
-export function ChartBase({ W, H, layout }: { W: number; H: number; layout: Layout }) {
-  const { plot, row } = layout
+export function ChartBase({ W, H, layout, glide = false }: { W: number; H: number; layout: Layout; glide?: boolean }) {
+  // everything that depends on the plot's height is an offset from its bottom, so one glided number moves it all
+  const dy = useGlide(layout.plot.b, glide) - layout.plot.b
+  const plot = { ...layout.plot, b: layout.plot.b + dy }
+  const row = layout.row && { ...layout.row, top: layout.row.top + dy }
   const x = scaleLinear().domain([0, 100]).range([plot.l, plot.r])
   const y = scaleLinear().domain([1, 100]).range([plot.b, plot.t])
   const corner = (key: keyof typeof QUADRANTS, cx: number, cy: number, anchor: 'start' | 'end') => (

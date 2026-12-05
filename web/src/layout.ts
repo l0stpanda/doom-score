@@ -152,6 +152,19 @@ export function mapProjection(W: number, H: number, rowHeight: number, cam: Came
   return p.scale(p.scale() * cam.k).translate([tx * cam.k + cam.x, ty * cam.k + cam.y])
 }
 
+/**
+ * The whole map with the bottom `inset` px taken (the team panel): zoomed out about the top centre just enough that the
+ * mapped area ends above it. Nothing taken: the whole map as it is.
+ */
+export function frameCamera(W: number, H: number, rowHeight: number, inset: number): Camera {
+  if (inset <= 0) return WHOLE_MAP
+  const [[, y0], [, y1]] = geoPath(mapProjection(W, H, rowHeight)).bounds(CROP)
+  const bottom = H - rowHeight - inset - 16
+  if (y1 <= bottom) return WHOLE_MAP
+  const k = Math.max(0.4, (bottom - y0) / (y1 - y0))
+  return { k: +k.toFixed(3), x: Math.round((W / 2) * (1 - k)), y: Math.round(y0 * (1 - k)) }
+}
+
 const PAD_MI = 150 // frame padding round a region's teams (as the Doom Map)
 const MIN_ZOOM = 1.85
 const MAX_ZOOM = 8
@@ -160,9 +173,9 @@ const MAX_ZOOM = 8
  * The camera that frames one region (the Doom Map's rule): its teams padded ~150 miles on every side, so the region
  * outline and its dimmed neighbours stay in view; a region without teams frames its own shape.
  */
-export function regionCamera(W: number, H: number, rowHeight: number, teams: Team[], shape: Feature | undefined): Camera {
+export function regionCamera(W: number, H: number, rowHeight: number, teams: Team[], shape: Feature | undefined, inset = 0): Camera {
   const base = mapProjection(W, H, rowHeight)
-  const Hm = H - rowHeight
+  const Hm = H - rowHeight - inset // the part of the stage left above the row (and the team panel, when open)
   const pts: [number, number][] = []
   for (const t of teams) {
     if (t.lat === null || t.lon === null) continue
@@ -199,7 +212,7 @@ export function regionCamera(W: number, H: number, rowHeight: number, teams: Tea
  * With `spread` (zoomed in), crowded teams sit evenly round a wider ring with room for the dots at their real spots.
  */
 export function mapLayout(
-  teams: Team[], W: number, H: number, size: number, cam: Camera = WHOLE_MAP, rowSize = size, spread = false,
+  teams: Team[], W: number, H: number, size: number, cam: Camera = WHOLE_MAP, rowSize = size, spread = false, inset = 0,
 ): Layout & { proj: GeoProjection } {
   const pos = new Map<string, Pos>()
   const located = teams.filter((t) => t.lat !== null && t.lon !== null)
@@ -241,5 +254,5 @@ export function mapLayout(
   }
   if (spread) toSpread(clusters, pts, pos)
   else toPos(clusters, pos)
-  return { pos, plot: { l: 16, r: W - 16, t: 16, b: H - 16 - band.height }, row: placeRow(rest, pos, W, H, rowSize, 16, 'noLocation'), proj }
+  return { pos, plot: { l: 16, r: W - 16, t: 16, b: H - 16 - band.height }, row: placeRow(rest, pos, W, H - inset, rowSize, 16, 'noLocation'), proj }
 }

@@ -3,7 +3,7 @@ import { Arena } from './components/Arena'
 import { Hint } from './components/Hint'
 import { FilterBar } from './components/Explore'
 import { Search } from './components/Search'
-import { TeamPanel } from './components/TeamPanel'
+import { TeamPage } from './components/TeamPage'
 import { HORIZON, type Horizon } from './config'
 import { copy } from './copy'
 import { loadDataset, type Dataset } from './data'
@@ -108,16 +108,6 @@ function Home() {
       </main>
       <Hint />
     </>
-  )
-}
-
-function TeamPage({ id }: { id: string }) {
-  const { model } = useStore()
-  const team = model.byId.get(id)
-  return (
-    <main className="team-page">
-      {team ? <TeamPanel team={team} /> : <p>{copy.notScored}</p>}
-    </main>
   )
 }
 

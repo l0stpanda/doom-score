@@ -15,10 +15,10 @@ import { cameraKey, lerpCamera, mapProjection, WHOLE_MAP, type Camera, type Layo
 import type { Team } from '../model'
 import { mapShapes, MIN_TEAMS_FILL, regionStats } from '../regions'
 import { useStore } from '../store'
-import { ease } from '../transition'
+import { ease, ZOOM_MS } from '../transition'
 import { TeamMark } from './marks'
 
-export const ZOOM_MS = 500
+export { ZOOM_MS }
 const PAINT_DELAY_MS = 120
 const HEAT_SCALE = 0.5
 

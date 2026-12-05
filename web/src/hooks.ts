@@ -4,6 +4,7 @@ import type { Team } from './model'
 import { storyTeams } from './storylines'
 import { currentTheme, type Theme } from './theme'
 import { useStore } from './store'
+import { ease, ZOOM_MS } from './transition'
 
 /** Teams in the selected leagues (all leagues when none is selected). */
 export function useVisibleTeams(): Team[] {
@@ -91,4 +92,29 @@ export function useStoryTeams(): Set<string> | null {
   const { model, sel } = useStore()
   const visible = useVisibleTeams()
   return useMemo(() => (sel.story ? new Set(storyTeams(model, visible, sel.story).map((t) => t.id)) : null), [model, visible, sel.story])
+}
+
+/** A number that glides to `target` over ZOOM_MS on the marks' easing when `glide` is on (else jumps there). */
+export function useGlide(target: number, glide: boolean): number {
+  const [v, setV] = useState(target)
+  const live = useRef(target)
+  useEffect(() => {
+    const from = live.current
+    if (!glide || from === target) {
+      live.current = target
+      setV(target)
+      return
+    }
+    let raf = 0
+    const t0 = performance.now()
+    const step = (now: number) => {
+      const t = Math.min(1, (now - t0) / ZOOM_MS)
+      live.current = from + (target - from) * ease(t)
+      setV(live.current)
+      if (t < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [target, glide])
+  return glide ? v : target
 }

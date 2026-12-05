@@ -40,7 +40,7 @@ export interface HintAt {
 export function anchorHint(id: HintId, el: Element, gap = 0): HintAt {
   const r = el.getBoundingClientRect()
   const h = typeof window === 'undefined' ? 800 : window.innerHeight
-  const above = r.bottom + gap + 60 > h
+  const above = r.bottom + gap + 110 > h // room for a hint of up to three lines
   return { id, x: r.left + r.width / 2, y: above ? r.top - gap : r.bottom + gap, above }
 }
 
