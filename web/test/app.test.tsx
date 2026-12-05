@@ -281,7 +281,7 @@ describe('A1: stage and switch', () => {
     fireEvent.mouseEnter(mark('Colorado Rockies'))
     const tip = within(stage()).getByRole('status')
     expect(tip.querySelector('.tip-name')!.textContent).toBe('Colorado Rockies')
-    expect([...tip.querySelectorAll('dt, dd')].map((e) => e.textContent)).toEqual(['Doom', '96', 'Win %', '.358'])
+    expect([...tip.querySelectorAll('dt, dd')].map((e) => e.textContent)).toEqual(['Doom', '96', 'Win %', '35.8%'])
     fireEvent.mouseEnter(mark('Green Bay Packers'))
     expect([...within(stage()).getByRole('status').querySelectorAll('dd')].map((e) => e.textContent)[0]).toBe('–')
   })

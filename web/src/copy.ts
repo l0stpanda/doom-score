@@ -77,7 +77,7 @@ export const copy = {
   regionChip: (region: string) => `Region: ${region}`,
   regionChipClear: (region: string) => `Clear region filter: ${region}`,
   // the hover card: name, then doom and win % on their own lines
-  tip: { doom: 'Doom', win: 'Win %', none: '–', est: 'est.', pct: (w: number) => w.toFixed(3).replace(/^0/, '') },
+  tip: { doom: 'Doom', win: 'Win %', none: '–', est: 'est.', pct: (w: number) => `${(w * 100).toFixed(1)}%` },
   // the team panel and the team page
   why: (pillar: string, up: boolean) => (up ? `${pillar} is pushing their doom up the most.` : `${pillar} is keeping their doom down the most.`),
   quadrantLine: {
