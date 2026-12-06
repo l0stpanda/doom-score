@@ -44,9 +44,6 @@ function srgb8([L, a, b]: Vec3): Vec3 {
 export const position = (z: number) =>
   z < 0 ? 0.5 * (1 - Math.max(z, P.zLo) / P.zLo) : 0.5 + (0.5 * Math.min(z, P.zHi)) / P.zHi
 
-/** The palette colour for a z value. */
-export const colorOfZ = (z: number) => P.lut[Math.round(position(z) * 255)]
-
 /** z from a 1-100 score (score = 100 * Phi(z)); inverse normal CDF (Acklam), scores clamped to 0.5..99.5. */
 export function zOfScore(score: number): number {
   const p = Math.min(0.995, Math.max(0.005, score / 100))

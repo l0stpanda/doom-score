@@ -23,7 +23,7 @@ dist-ssr
 *.sln
 *.sw?
 
-# synced from BEN-MODELS by scripts/sync-data.mjs
+# copied from ADAM-DATA by scripts/sync-data.mjs
 public/data
 
 .vercel

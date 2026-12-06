@@ -2,7 +2,6 @@
 import type { Feature, Geometry } from 'geojson'
 import { feature } from 'topojson-client'
 import type { GeometryCollection, Topology } from 'topojson-specification'
-import { REGION_GAP_THRESHOLD } from './config'
 import type { Model, Team } from './model'
 
 export type Shape = Feature<Geometry, Record<string, string>>
@@ -50,19 +49,4 @@ export function regionStats(model: Model, teams: Team[]): Map<string, RegionStat
 
 /** Regions with fewer scored teams than this are hatched ("Too few teams"). */
 export const MIN_TEAMS_FILL = 2
-/** Both the hottest and the coolest region need at least this many scored teams for the headline to call doom regional. */
-export const MIN_TEAMS_HEADLINE = 3
 
-/** The most doomed region when the gap is real (build prompt: gap >= threshold, both ends >= 3 teams), else null. */
-export function mostDoomedRegion(stats: Map<string, RegionStat>): RegionStat | null {
-  const ok = [...stats.values()].filter((r) => r.teams.length >= MIN_TEAMS_HEADLINE).sort((a, b) => b.mean! - a.mean!)
-  if (ok.length < 2) return null
-  return ok[0].mean! - ok[ok.length - 1].mean! >= REGION_GAP_THRESHOLD ? ok[0] : null
-}
-
-/** Scored leagues (in `teams`) with no team placed in a region: listed under the map as "not on the map yet". */
-export function leaguesOffMap(model: Model, teams: Team[]): string[] {
-  const scored = new Set(teams.filter((t) => model.score(t) !== null).map((t) => t.league))
-  const placed = new Set(teams.filter((t) => t.regionId && model.score(t) !== null).map((t) => t.league))
-  return [...scored].filter((l) => !placed.has(l)).sort()
-}

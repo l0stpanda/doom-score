@@ -1,7 +1,8 @@
-// Copies model outputs from the repo into public/data so the site always
-// serves the latest files. Runs automatically before `dev` and `build`.
+// Copies model outputs from the repo into public/data so the site always serves the latest files.
+// Runs automatically before `dev` and `build`. WNBA/PWHL rows reach the all-leagues file through
+// ADAM-DATA/scripts/ben_both_pillars.py, which reruns BEN-MODELS/02_doom_model.ipynb from origin/ben.
 // Columns and meaning: ADAM-DATA/docs/FRONTEND_DATA.md
-import { copyFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -10,7 +11,6 @@ const repoRoot = resolve(here, '../..')
 const outDir = resolve(here, '../public/data')
 
 const files = [
-  'BEN-MODELS/doom_scores_current.csv',
   'ADAM-DATA/exports/doom_scores_all_leagues.csv', // every scored team, current season (main file)
   'ADAM-DATA/exports/doom_scores_mlb_nhl.csv', // history: every past season, predicted vs actual
   'ADAM-DATA/exports/comparables_current.csv', // 3 similar past team-seasons per team
@@ -18,6 +18,7 @@ const files = [
   'ADAM-DATA/map/data/regions.topo.json', // region shapes
 ]
 
+rmSync(outDir, { recursive: true, force: true }) // no stale files from older syncs
 mkdirSync(outDir, { recursive: true })
 for (const f of files) {
   const src = resolve(repoRoot, f)

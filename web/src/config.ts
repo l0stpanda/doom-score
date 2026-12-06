@@ -46,9 +46,6 @@ export const QUADRANTS: Record<QuadrantKey, string> = {
   contender: 'Dynasty', // standing >= 50, score < 50
 }
 
-// points between hottest and coolest region before we call doom "regional"
-export const REGION_GAP_THRESHOLD = 15
-
 // per-league notes: data, not logic (shown once in the team panel)
 export const LEAGUE_NOTES: Record<string, string> = {
   PWHL: 'This league’s model learned from only 12 past team-seasons.',

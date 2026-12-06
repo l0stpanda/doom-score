@@ -17,3 +17,7 @@ ADAM-DATA/map/inputs/.demo_snapshot.json
 # Vercel / web (Ben)
 .vercel
 .env*
+
+# OS / editor / notebook clutter
+.DS_Store
+.ipynb_checkpoints/

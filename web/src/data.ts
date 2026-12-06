@@ -1,34 +1,7 @@
 import { csvParse } from 'd3-dsv'
 import type { Topology } from 'topojson-specification'
 
-// ---- Ben's original loader (WNBA/PWHL file); kept so nothing that uses it breaks ----
-export type DoomRow = {
-  league: string
-  team_id: string
-  team_name: string
-  season: string
-  doom_score: number
-  last_season_win_pct: number | null
-  expansion: boolean
-  [component: string]: string | number | boolean | null
-}
-
-export async function loadDoomScores(): Promise<DoomRow[]> {
-  const res = await fetch('/data/doom_scores_current.csv')
-  if (!res.ok) throw new Error(`Failed to load doom scores (${res.status})`)
-  return csvParse(await res.text()).map((r) => ({
-    ...cells(r),
-    league: r.league ?? '',
-    team_id: r.team_id ?? '',
-    team_name: r.team_name ?? '',
-    season: r.season ?? '',
-    doom_score: Number(r.doom_score),
-    last_season_win_pct: num(r.last_season_win_pct),
-    expansion: r.expansion === 'True',
-  }))
-}
-
-// ---- The site's dataset (columns: ADAM-DATA/docs/FRONTEND_DATA.md) ----
+// The site's dataset (columns: ADAM-DATA/docs/FRONTEND_DATA.md)
 export type Cell = string | number | boolean | null
 export type Row = Record<string, Cell>
 
@@ -51,8 +24,6 @@ export interface Dataset {
   logos: Record<string, string>
   topo: Topology | null
 }
-
-const num = (v: string | undefined): number | null => (v === undefined || v === '' ? null : Number(v))
 
 /** Blank -> null (never 0); numbers -> number; True/False -> boolean; everything else stays text. */
 function cell(v: string | undefined): Cell {
