@@ -1,0 +1,87 @@
+{
+  "seed": 3,
+  "grid": [
+    {
+      "alpha": 0.03,
+      "l1_ratio": 0.1
+    },
+    {
+      "alpha": 0.03,
+      "l1_ratio": 0.5
+    },
+    {
+      "alpha": 0.03,
+      "l1_ratio": 0.9
+    },
+    {
+      "alpha": 0.1,
+      "l1_ratio": 0.1
+    },
+    {
+      "alpha": 0.1,
+      "l1_ratio": 0.5
+    },
+    {
+      "alpha": 0.1,
+      "l1_ratio": 0.9
+    },
+    {
+      "alpha": 0.3,
+      "l1_ratio": 0.1
+    },
+    {
+      "alpha": 0.3,
+      "l1_ratio": 0.5
+    },
+    {
+      "alpha": 0.3,
+      "l1_ratio": 0.9
+    },
+    {
+      "alpha": 1.0,
+      "l1_ratio": 0.1
+    },
+    {
+      "alpha": 1.0,
+      "l1_ratio": 0.5
+    },
+    {
+      "alpha": 1.0,
+      "l1_ratio": 0.9
+    },
+    {
+      "alpha": 3.0,
+      "l1_ratio": 0.1
+    },
+    {
+      "alpha": 3.0,
+      "l1_ratio": 0.5
+    },
+    {
+      "alpha": 3.0,
+      "l1_ratio": 0.9
+    },
+    {
+      "alpha": 10.0,
+      "l1_ratio": 0.1
+    },
+    {
+      "alpha": 10.0,
+      "l1_ratio": 0.5
+    },
+    {
+      "alpha": 10.0,
+      "l1_ratio": 0.9
+    }
+  ],
+  "method": "Per-league ElasticNet; earlier three fully resolved validation cohorts choose alpha/l1 by raw-target MAE. Training-only median fill, missing indicators and scaling.",
+  "timing": "Forecast season t is already underway. For1yr train inputs u<=t-1; for3yr u+2<=t-1. Current game cutoff2026-12-03.",
+  "head1": "Final standing in displayed target season (updated during that season).",
+  "head3": "Average final standings in displayed target season and next two; user-confirmed rolling window.",
+  "display_scale": "round(100*Phi((raw_prediction-league_cohort_mean)/sample_SD)), clipped1..100; same transform as MLB/NHL.",
+  "drivers": "Exact coefficient*training-standardized-input contributions, grouped by pillar; centred within forecast cohort and divided by raw forecast SD. Sum equals displayed-score latent z.",
+  "ranges": "Nominal80 rolling range in displayed-score units, using absolute errors of earlier OOT predictions whose outcomes are known. Finite-sample order statistic; temporal dependence precludes a coverage guarantee.",
+  "unmeasured": "Contracts is blank in both leagues, never invented0.",
+  "validation_status": "New explanatory display model; previous risk-ensemble validation does not automatically transfer. Its own walk-forward results are exported.",
+  "input_sha256": "ff17e8213c5a8bda6b19c6be8cd3a9681d4e6573f755ed767df6deb25e76fa7d"
+}
