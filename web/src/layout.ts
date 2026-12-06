@@ -102,7 +102,7 @@ const toSpread = (clusters: ReturnType<typeof fan>, pts: Map<string, [number, nu
   }
 }
 
-/** Chart mode: x = standing, y = score. Touching expansion teams fan out; unscored teams go in a bottom row. */
+/** Chart mode: x = standing, y = score (100 at the bottom, by the origin). Touching expansion teams fan out; unscored teams go in a bottom row. */
 export function chartLayout(model: Model, teams: Team[], W: number, H: number, size: number): Layout {
   const pos = new Map<string, Pos>()
   const placed = teams.filter((t) => model.score(t) !== null && model.standing(t) !== null)
@@ -110,7 +110,7 @@ export function chartLayout(model: Model, teams: Team[], W: number, H: number, s
   const band = rowBand(rest.length, W, size, 16)
   const plot = { l: 56, r: W - 24, t: 24 + size / 2, b: H - 44 - band.height }
   const x = scaleLinear().domain([0, 100]).range([plot.l, plot.r])
-  const y = scaleLinear().domain([1, 100]).range([plot.b, plot.t])
+  const y = scaleLinear().domain([1, 100]).range([plot.t, plot.b])
   const pts = new Map(placed.map((t) => [t.id, [x(model.standing(t)!), y(model.score(t)!)] as [number, number]]))
   for (const t of placed) pos.set(t.id, { x: pts.get(t.id)![0], y: pts.get(t.id)![1], cluster: 1 })
   // expansion teams share an estimated record; spread the ones whose marks touch (per league)

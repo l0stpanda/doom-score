@@ -286,12 +286,12 @@ describe('A1: stage and switch', () => {
     expect([...within(stage()).getByRole('status').querySelectorAll('dd')].map((e) => e.textContent)[0]).toBe('–')
   })
 
-  it('marks are 28px with one league shown, 20px with all', () => {
+  it('marks are 40px with one league shown, 28px with all', () => {
     home()
     const w = () => mark('Kansas City Royals').querySelector('svg')!.style.width
-    expect(w()).toBe('20px')
-    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: /^MLB$/ }))
     expect(w()).toBe('28px')
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: /^MLB$/ }))
+    expect(w()).toBe('40px')
     expect(document.querySelector<HTMLElement>('.stage .mark-btn[aria-label^="Boston Fleet,"]')!.style.opacity).toBe('0')
   })
 
@@ -353,10 +353,10 @@ describe('A1: stage and switch', () => {
     key('m')
     act(() => { fireEvent.click(regionPath('New York')) })
     const shown = shownMarks()
-    expect(shown.every((m) => m.querySelector('svg')!.style.width === '40px')).toBe(true) // 2 x 20
+    expect(shown.every((m) => m.querySelector('svg')!.style.width === '56px')).toBe(true) // 2 x 28
     const pts = shown.map(xy)
     for (let i = 0; i < pts.length; i++)
-      for (let j = i + 1; j < pts.length; j++) expect(Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1])).toBeGreaterThanOrEqual(40)
+      for (let j = i + 1; j < pts.length; j++) expect(Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1])).toBeGreaterThanOrEqual(56)
     // the New York teams share a few spots: every one moved off its spot has a leader line and a dot there
     const lines = stage().querySelectorAll('.leaders line')
     expect(lines.length).toBeGreaterThanOrEqual(shown.length - 1)

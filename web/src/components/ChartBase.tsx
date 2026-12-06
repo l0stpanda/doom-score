@@ -13,7 +13,7 @@ export function ChartBase({ W, H, layout, glide = false }: { W: number; H: numbe
   const plot = { ...layout.plot, b: layout.plot.b + dy }
   const row = layout.row && { ...layout.row, top: layout.row.top + dy }
   const x = scaleLinear().domain([0, 100]).range([plot.l, plot.r])
-  const y = scaleLinear().domain([1, 100]).range([plot.b, plot.t])
+  const y = scaleLinear().domain([1, 100]).range([plot.t, plot.b]) // 100 at the origin
   const corner = (key: keyof typeof QUADRANTS, cx: number, cy: number, anchor: 'start' | 'end') => (
     <text x={cx} y={cy} textAnchor={anchor} className="quadrant-label">{QUADRANTS[key]}</text>
   )
@@ -34,10 +34,10 @@ export function ChartBase({ W, H, layout, glide = false }: { W: number; H: numbe
       <g className="layer-late">
         <text x={(plot.l + plot.r) / 2} y={plot.b + 36} textAnchor="middle" className="axis-title">{copy.xAxis}</text>
         <text transform={`translate(14 ${(plot.t + plot.b) / 2}) rotate(-90)`} textAnchor="middle" className="axis-title">{copy.yAxis}</text>
-        {corner('doomedNow', plot.l + 8, plot.t + 4, 'start')}
-        {corner('cliff', plot.r - 8, plot.t + 4, 'end')}
-        {corner('rising', plot.l + 8, plot.b - 8, 'start')}
-        {corner('contender', plot.r - 8, plot.b - 8, 'end')}
+        {corner('rising', plot.l + 8, plot.t + 4, 'start')}
+        {corner('contender', plot.r - 8, plot.t + 4, 'end')}
+        {corner('doomedNow', plot.l + 8, plot.b - 8, 'start')}
+        {corner('cliff', plot.r - 8, plot.b - 8, 'end')}
         {row && <text x={16} y={row.top + 10} className="row-label">{copy.rows[row.label]}</text>}
       </g>
     </svg>
