@@ -1,0 +1,63 @@
+league,team_id,team_name,city,region_id,lat,lon,monogram
+NBA,NBA-atlanta-hawks,Atlanta Hawks,Atlanta,southeast,33.7573,-84.3963,ATL
+NBA,NBA-boston-celtics,Boston Celtics,Boston,new-england,42.3662,-71.0621,BOS
+NBA,NBA-brooklyn-nets,Brooklyn Nets,New York,new-york,40.6826,-73.9754,BKN
+NBA,NBA-charlotte-hornets,Charlotte Hornets,Charlotte,southeast,35.2251,-80.8392,CHA
+NBA,NBA-chicago-bulls,Chicago Bulls,Chicago,chicagoland,41.8807,-87.6742,CHI
+NBA,NBA-cleveland-cavaliers,Cleveland Cavaliers,Cleveland,great-lakes,41.4965,-81.6882,CLE
+NBA,NBA-dallas-mavericks,Dallas Mavericks,Dallas–Fort Worth,ntx-ok,32.7905,-96.8103,DAL
+NBA,NBA-denver-nuggets,Denver Nuggets,Denver,mountain-west,39.7487,-105.0077,DEN
+NBA,NBA-detroit-pistons,Detroit Pistons,Detroit,great-lakes,42.3411,-83.0553,DET
+NBA,NBA-golden-state-warriors,Golden State Warriors,Bay Area,norcal,37.768,-122.3877,GSW
+NBA,NBA-houston-rockets,Houston Rockets,Houston,south-texas,29.7508,-95.3621,HOU
+NBA,NBA-indiana-pacers,Indiana Pacers,Indianapolis,chicagoland,39.764,-86.1555,IND
+NBA,NBA-los-angeles-clippers,LA Clippers,Los Angeles,socal,33.9451,-118.3436,LAC
+NBA,NBA-los-angeles-lakers,Los Angeles Lakers,Los Angeles,socal,34.043,-118.2673,LAL
+NBA,NBA-memphis-grizzlies,Memphis Grizzlies,Memphis,mid-south,35.1382,-90.0506,MEM
+NBA,NBA-miami-heat,Miami Heat,Miami,south-florida,25.7814,-80.187,MIA
+NBA,NBA-milwaukee-bucks,Milwaukee Bucks,Milwaukee,upper-midwest,43.0451,-87.9174,MIL
+NBA,NBA-minnesota-timberwolves,Minnesota Timberwolves,Twin Cities,upper-midwest,44.9795,-93.276,MIN
+NBA,NBA-new-orleans-pelicans,New Orleans Pelicans,New Orleans,mid-south,29.949,-90.0821,NOP
+NBA,NBA-new-york-knicks,New York Knicks,New York,new-york,40.7505,-73.9934,NYK
+NBA,NBA-oklahoma-city-thunder,Oklahoma City Thunder,Oklahoma City,ntx-ok,35.4634,-97.5151,OKC
+NBA,NBA-orlando-magic,Orlando Magic,Orlando,cnfl,28.5392,-81.3839,ORL
+NBA,NBA-philadelphia-sixers,Philadelphia 76ers,Philadelphia,philadelphia,39.9012,-75.172,PHI
+NBA,NBA-phoenix-suns,Phoenix Suns,Phoenix,desert-sw,33.4457,-112.0712,PHX
+NBA,NBA-portland-trail-blazers,Portland Trail Blazers,Portland,cascadia,45.5316,-122.6668,POR
+NBA,NBA-sacramento-kings,Sacramento Kings,Sacramento,norcal,38.5802,-121.4997,SAC
+NBA,NBA-san-antonio-spurs,San Antonio Spurs,San Antonio,south-texas,29.427,-98.4375,SAS
+NBA,NBA-toronto-raptors,Toronto Raptors,Toronto,golden-horseshoe,43.6435,-79.3791,TOR
+NBA,NBA-utah-jazz,Utah Jazz,Salt Lake City,mountain-west,40.7683,-111.9011,UTA
+NBA,NBA-washington-wizards,Washington Wizards,Washington DC,dmv,38.8981,-77.0209,WAS
+NFL,NFL-arizona-cardinals,Arizona Cardinals,Phoenix,desert-sw,33.5276,-112.2626,ARI
+NFL,NFL-atlanta-falcons,Atlanta Falcons,Atlanta,southeast,33.7554,-84.4008,ATL
+NFL,NFL-baltimore-ravens,Baltimore Ravens,Baltimore,dmv,39.278,-76.6227,BAL
+NFL,NFL-buffalo-bills,Buffalo Bills,Buffalo,golden-horseshoe,42.7738,-78.787,BUF
+NFL,NFL-carolina-panthers,Carolina Panthers,Charlotte,southeast,35.2258,-80.8528,CAR
+NFL,NFL-chicago-bears,Chicago Bears,Chicago,chicagoland,41.8623,-87.6167,CHI
+NFL,NFL-cincinnati-bengals,Cincinnati Bengals,Cincinnati,ohio-valley,39.0955,-84.5161,CIN
+NFL,NFL-cleveland-browns,Cleveland Browns,Cleveland,great-lakes,41.5061,-81.6995,CLE
+NFL,NFL-dallas-cowboys,Dallas Cowboys,Dallas–Fort Worth,ntx-ok,32.7473,-97.0945,DAL
+NFL,NFL-denver-broncos,Denver Broncos,Denver,mountain-west,39.7439,-105.0201,DEN
+NFL,NFL-detroit-lions,Detroit Lions,Detroit,great-lakes,42.34,-83.0456,DET
+NFL,NFL-green-bay-packers,Green Bay Packers,Green Bay,upper-midwest,44.5013,-88.0622,GB
+NFL,NFL-houston-texans,Houston Texans,Houston,south-texas,29.6847,-95.4107,HOU
+NFL,NFL-indianapolis-colts,Indianapolis Colts,Indianapolis,chicagoland,39.7601,-86.1639,IND
+NFL,NFL-jacksonville-jaguars,Jacksonville Jaguars,Jacksonville,cnfl,30.3239,-81.6373,JAX
+NFL,NFL-kansas-city-chiefs,Kansas City Chiefs,Kansas City,heartland,39.0489,-94.4839,KC
+NFL,NFL-raiders,Las Vegas Raiders,Las Vegas,desert-sw,36.0909,-115.1833,LV
+NFL,NFL-los-angeles-chargers,Los Angeles Chargers,Los Angeles,socal,33.9535,-118.3392,LAC
+NFL,NFL-los-angeles-rams,Los Angeles Rams,Los Angeles,socal,33.9535,-118.3392,LAR
+NFL,NFL-miami-dolphins,Miami Dolphins,Miami,south-florida,25.958,-80.2389,MIA
+NFL,NFL-minnesota-vikings,Minnesota Vikings,Twin Cities,upper-midwest,44.9736,-93.2575,MIN
+NFL,NFL-new-england-patriots,New England Patriots,Boston,new-england,42.0909,-71.2643,NE
+NFL,NFL-new-orleans-saints,New Orleans Saints,New Orleans,mid-south,29.9511,-90.0812,NO
+NFL,NFL-new-york-giants,New York Giants,New York,new-york,40.8135,-74.0745,NYG
+NFL,NFL-new-york-jets,New York Jets,New York,new-york,40.8135,-74.0745,NYJ
+NFL,NFL-philadelphia-eagles,Philadelphia Eagles,Philadelphia,philadelphia,39.9008,-75.1675,PHI
+NFL,NFL-pittsburgh-steelers,Pittsburgh Steelers,Pittsburgh,ohio-valley,40.4468,-80.0158,PIT
+NFL,NFL-san-francisco-49ers,San Francisco 49ers,Bay Area,norcal,37.403,-121.97,SF
+NFL,NFL-seattle-seahawks,Seattle Seahawks,Seattle,cascadia,47.5952,-122.3316,SEA
+NFL,NFL-tampa-bay-buccaneers,Tampa Bay Buccaneers,Tampa Bay,cnfl,27.9759,-82.5033,TB
+NFL,NFL-tennessee-titans,Tennessee Titans,Nashville,mid-south,36.1665,-86.7713,TEN
+NFL,NFL-washington-commanders,Washington Commanders,Washington DC,dmv,38.9077,-76.8645,WAS

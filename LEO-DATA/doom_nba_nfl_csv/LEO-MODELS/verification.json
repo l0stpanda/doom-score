@@ -1,0 +1,37 @@
+{
+  "seed": 3,
+  "teams": 62,
+  "historical_rows": 1268,
+  "comparables": 186,
+  "four_model_JSON_artifacts_reproduce_exported_scores": true,
+  "pillar_drives_reconcile_to_both_score_horizons": true,
+  "unknown_future_outcomes_blank": true,
+  "temporal_fit_and_tuning_checks_passed": true,
+  "contracts_unmeasured_not_zero": true,
+  "existing_other_leagues_preserved": {
+    "doom_scores_all_leagues.csv": {
+      "original_rows_preserved_exactly": 89,
+      "merged_rows": 151
+    },
+    "doom_scores_mlb_nhl.csv": {
+      "original_rows_preserved_exactly": 974,
+      "merged_rows": 2242
+    },
+    "comparables_current.csv": {
+      "original_rows_preserved_exactly": 186,
+      "merged_rows": 372
+    }
+  },
+  "export_sha256": {
+    "validated_live_risk_nba_nfl.csv": "06a33b805f62d9a40c7d52fbe27f9ac1e531beef76dce104ba74ff1de9d77037",
+    "backtest_by_year.csv": "d7b1095b54c234482dd82ccfb305b718fe57b19a04acec91812bb80e1e43e40e",
+    "backtest_summary.csv": "1c0128a0282e06b7b51235dccb9379a967b020d47f90c7564174806bb88fd2da",
+    "previous_risk_validation_scorecard.csv": "399e5b5d6e36de770c85564420ca6309bce8f0b62be06ef9defc9e7c809794c1",
+    "model_cutoff_audit.csv": "7961a75197d7a7703673641012ce87d5df8640aa1ec5a7f25fff9cd4a77b17f0",
+    "comparables_current.csv": "90e20d9203fcc59cc20fbb9a5ad190dd0e0f97156c0ca0f4890ed1f3f30a3133",
+    "feature_contributions_long.csv": "9da657da66db98b177877e070f92bc156cbf2b141587830aecfe0ec7c4c44b3c",
+    "doom_scores_nba_nfl_history.csv": "8e4a9bf7b38f9ab402153bad4cc0b1f0d7992a896d5df8169a7d5a4134e14afd",
+    "team_profile_current.csv": "a621b4508c148b3ef5650b5773803e5a2e001207077fffea1be56b32ead4eb59",
+    "doom_scores_nba_nfl_current.csv": "53d9d74a400ce7add7b17b6c91587bc6c208b0cf1bac579aaf624edc8e9ad8de"
+  }
+}

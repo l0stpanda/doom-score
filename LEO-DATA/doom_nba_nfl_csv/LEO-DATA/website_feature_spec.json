@@ -1,0 +1,282 @@
+{
+  "seed": 3,
+  "leagues": {
+    "NBA": {
+      "features": [
+        {
+          "name": "current_standing_lpct",
+          "raw_column": "raw_current_standing_lpct",
+          "pillar": "Record",
+          "stand_direction": -1,
+          "description": "Win percentage from completed games through snapshot; not the chart Last season field."
+        },
+        {
+          "name": "previous_record_lpct",
+          "raw_column": "raw_previous_record_lpct",
+          "pillar": "Record",
+          "stand_direction": -1,
+          "description": "Completed previous-season win percentage."
+        },
+        {
+          "name": "scoring_margin_lpct",
+          "raw_column": "raw_scoring_margin_lpct",
+          "pillar": "Record",
+          "stand_direction": -1,
+          "description": "Scoring margin per completed current-season game."
+        },
+        {
+          "name": "underlying_strength_lpct",
+          "raw_column": "raw_underlying_strength_lpct",
+          "pillar": "Record",
+          "stand_direction": -1,
+          "description": "Schedule-adjusted current scoring margin from completed games."
+        },
+        {
+          "name": "luck_lpct",
+          "raw_column": "raw_luck_lpct",
+          "pillar": "Record",
+          "stand_direction": 1,
+          "description": "Observed win percentage minus scoring-based expectation through snapshot."
+        },
+        {
+          "name": "draft_first_round_lpct",
+          "raw_column": "raw_draft_first_round_lpct",
+          "pillar": "Rebuild",
+          "stand_direction": 1,
+          "description": "First-round selections in the draft preceding this season; not future picks owned."
+        },
+        {
+          "name": "draft_best_pick_strength_lpct",
+          "raw_column": "raw_draft_best_pick_strength_lpct",
+          "pillar": "Rebuild",
+          "stand_direction": 1,
+          "description": "Reciprocal of best selection in that completed draft; rebuilding proxy, not a causal direction."
+        },
+        {
+          "name": "roster_age_lpct",
+          "raw_column": "raw_roster_age_lpct",
+          "pillar": "Age",
+          "stand_direction": 1,
+          "description": "Age weighted by minutes actually played through snapshot; static biological-age metadata."
+        },
+        {
+          "name": "youth_minutes_lpct",
+          "raw_column": "raw_youth_minutes_lpct",
+          "pillar": "Age",
+          "stand_direction": -1,
+          "description": "Share of current observed minutes played by under-25 players."
+        },
+        {
+          "name": "continuity_lpct",
+          "raw_column": "raw_continuity_lpct",
+          "pillar": "Continuity",
+          "stand_direction": -1,
+          "description": "Share of observed current minutes from players who appeared for this team last season."
+        },
+        {
+          "name": "star_concentration_lpct",
+          "raw_column": "raw_star_concentration_lpct",
+          "pillar": "Star dependence",
+          "stand_direction": 1,
+          "description": "Current top3-by-minutes share of top10 positive GameScore production; box-score proxy."
+        },
+        {
+          "name": "core_prior_quality_lpct",
+          "raw_column": "raw_core_prior_quality_lpct",
+          "pillar": "Record",
+          "stand_direction": -1,
+          "description": "Prior completed-season BPM of the current top3-minute players, weighted by current minutes."
+        },
+        {
+          "name": "payroll_resources_lpct",
+          "raw_column": "raw_payroll_resources_lpct",
+          "pillar": "Finances",
+          "stand_direction": -1,
+          "description": "Previous completed-season paid-player payroll relative to its league; NOT current cap room."
+        },
+        {
+          "name": "prior_dead_exposure_lpct",
+          "raw_column": "raw_prior_dead_exposure_lpct",
+          "pillar": "Finances",
+          "stand_direction": 1,
+          "description": "Previous paid salary to players with no same-team minutes; may include waived/dead salary, not proof of injury."
+        },
+        {
+          "name": "inexperienced_minutes_lpct",
+          "raw_column": "raw_inexperienced_minutes_lpct",
+          "pillar": "Rebuild",
+          "stand_direction": 1,
+          "description": "Current minutes from players with no NBA statistics in the preceding completed season."
+        },
+        {
+          "name": "history_context_lpct",
+          "raw_column": "raw_history_context_lpct",
+          "pillar": "Context",
+          "stand_direction": -1,
+          "description": "Number of prior team-seasons in this dataset, a data-history context measure, not GM quality."
+        },
+        {
+          "name": "short_schedule_context_lpct",
+          "raw_column": "raw_short_schedule_context_lpct",
+          "pillar": "Context",
+          "stand_direction": 1,
+          "description": "Shortened NBA schedule only when already announced at the snapshot; does not anticipate the2019\u201320 COVID interruption."
+        }
+      ],
+      "unmeasured_pillars": {
+        "Contracts": "No consistently verified as-of active guaranteed-contract exposure; blank, as in MLB/NHL."
+      },
+      "proxy_notes": "NFL age/youth/continuity/star measures use offensive opportunities; NBA uses minutes and GameScore. Finances use completed prior-season/previously published projections, not invented current cap space."
+    },
+    "NFL": {
+      "features": [
+        {
+          "name": "current_standing_lpct",
+          "raw_column": "raw_current_standing_lpct",
+          "pillar": "Record",
+          "stand_direction": -1,
+          "description": "Win percentage from completed games through snapshot; not the chart Last season field."
+        },
+        {
+          "name": "previous_record_lpct",
+          "raw_column": "raw_previous_record_lpct",
+          "pillar": "Record",
+          "stand_direction": -1,
+          "description": "Completed previous-season win percentage."
+        },
+        {
+          "name": "scoring_margin_lpct",
+          "raw_column": "raw_scoring_margin_lpct",
+          "pillar": "Record",
+          "stand_direction": -1,
+          "description": "Scoring margin per completed current-season game."
+        },
+        {
+          "name": "underlying_strength_lpct",
+          "raw_column": "raw_underlying_strength_lpct",
+          "pillar": "Record",
+          "stand_direction": -1,
+          "description": "Schedule-adjusted current scoring margin from completed games."
+        },
+        {
+          "name": "luck_lpct",
+          "raw_column": "raw_luck_lpct",
+          "pillar": "Record",
+          "stand_direction": 1,
+          "description": "Observed win percentage minus scoring-based expectation through snapshot."
+        },
+        {
+          "name": "draft_first_round_lpct",
+          "raw_column": "raw_draft_first_round_lpct",
+          "pillar": "Rebuild",
+          "stand_direction": 1,
+          "description": "First-round selections in the draft preceding this season; not future picks owned."
+        },
+        {
+          "name": "draft_best_pick_strength_lpct",
+          "raw_column": "raw_draft_best_pick_strength_lpct",
+          "pillar": "Rebuild",
+          "stand_direction": 1,
+          "description": "Reciprocal of best selection in that completed draft; rebuilding proxy, not a causal direction."
+        },
+        {
+          "name": "roster_age_lpct",
+          "raw_column": "raw_roster_age_lpct",
+          "pillar": "Age",
+          "stand_direction": 1,
+          "description": "Current offensive-skill-player age weighted by carries+targets; not all-roster age."
+        },
+        {
+          "name": "youth_minutes_lpct",
+          "raw_column": "raw_youth_minutes_lpct",
+          "pillar": "Age",
+          "stand_direction": -1,
+          "description": "Under25 share of current carries+targets; opportunities, not snap counts."
+        },
+        {
+          "name": "quarterback_age_lpct",
+          "raw_column": "raw_quarterback_age_lpct",
+          "pillar": "Age",
+          "stand_direction": 1,
+          "description": "Age of the quarterback who started the latest completed game."
+        },
+        {
+          "name": "continuity_lpct",
+          "raw_column": "raw_continuity_lpct",
+          "pillar": "Continuity",
+          "stand_direction": -1,
+          "description": "Share of current carries+targets from players with opportunities on this team last season."
+        },
+        {
+          "name": "quarterback_continuity_lpct",
+          "raw_column": "raw_quarterback_continuity_lpct",
+          "pillar": "Continuity",
+          "stand_direction": -1,
+          "description": "Latest current starter is the previous completed-season primary QB."
+        },
+        {
+          "name": "star_concentration_lpct",
+          "raw_column": "raw_star_concentration_lpct",
+          "pillar": "Star dependence",
+          "stand_direction": 1,
+          "description": "Top3 players share of top10 carries+targets; offensive-opportunity concentration, not whole-team value."
+        },
+        {
+          "name": "passing_quality_lpct",
+          "raw_column": "raw_passing_quality_lpct",
+          "pillar": "Record",
+          "stand_direction": -1,
+          "description": "Completed-game adjusted net passing yards per attempt."
+        },
+        {
+          "name": "cap_flexibility_lpct",
+          "raw_column": "raw_cap_flexibility_lpct",
+          "pillar": "Finances",
+          "stand_direction": -1,
+          "description": "Current-season cap-room projection as published at the previous season snapshot, share of projected adjusted budget."
+        },
+        {
+          "name": "prior_dead_cap_lpct",
+          "raw_column": "raw_prior_dead_cap_lpct",
+          "pillar": "Finances",
+          "stand_direction": 1,
+          "description": "Dead cap share from the previous completed-season archived snapshot."
+        },
+        {
+          "name": "coach_change_lpct",
+          "raw_column": "raw_coach_change_lpct",
+          "pillar": "Context",
+          "stand_direction": 1,
+          "description": "Current latest-game head coach differs from previous-season last-game head coach."
+        },
+        {
+          "name": "coach_tenure_lpct",
+          "raw_column": "raw_coach_tenure_lpct",
+          "pillar": "Context",
+          "stand_direction": -1,
+          "description": "Observed consecutive head-coach tenure carried from last season only if current coach remains the same."
+        },
+        {
+          "name": "history_context_lpct",
+          "raw_column": "raw_history_context_lpct",
+          "pillar": "Context",
+          "stand_direction": -1,
+          "description": "Number of prior team-seasons in this dataset, a data-history context measure, not GM quality."
+        },
+        {
+          "name": "short_schedule_context_lpct",
+          "raw_column": "raw_short_schedule_context_lpct",
+          "pillar": "Context",
+          "stand_direction": 1,
+          "description": "Shortened NBA schedule only when already announced at the snapshot; does not anticipate the2019\u201320 COVID interruption."
+        }
+      ],
+      "unmeasured_pillars": {
+        "Contracts": "No consistently verified as-of active guaranteed-contract exposure; blank, as in MLB/NHL."
+      },
+      "proxy_notes": "NFL age/youth/continuity/star measures use offensive opportunities; NBA uses minutes and GameScore. Finances use completed prior-season/previously published projections, not invented current cap space."
+    }
+  },
+  "window": "Displayed target season plus next two for3yr; displayed target season only for1yr.",
+  "input_timing": "Midseason updates from completed games. Last season/x-axis remains the last completed season. Existing probability forecast is separate."
+}
