@@ -138,7 +138,10 @@ function TeamColumn({ team, n, onRemove, onFocus }: { team: Team; n: number; onR
         )}
       </section>
 
-      <section className="tp-sec">{LEAGUE_NOTES[team.league] && <p className="note">{LEAGUE_NOTES[team.league]}</p>}</section>
+      <section className="tp-sec">
+        {LEAGUE_NOTES[team.league] && <p className="note">{LEAGUE_NOTES[team.league]}</p>}
+        {team.row?.forecast_note && <p className="note">{String(team.row.forecast_note)}</p>}
+      </section>
     </article>
   )
 }

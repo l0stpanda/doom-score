@@ -1,4 +1,5 @@
-// Chart mode's base layer: axes, ticks at 0/50/100, dashed lines at 50/50, quadrant names in the corners.
+// Chart mode's base layer: axes, ticks at 0/50/100, dashed lines at 50/50, quadrant names just outside the plot's corners
+// (above it and on the axis-title line below it), so team marks never cover them.
 // The marks themselves live in the shared mark layer (Arena), so they can move between modes. When the plot's height
 // changes with `glide` (the team panel opening or closing) the axes glide to it in step with the marks' CSS move.
 import { scaleLinear } from 'd3-scale'
@@ -34,10 +35,10 @@ export function ChartBase({ W, H, layout, glide = false }: { W: number; H: numbe
       <g className="layer-late">
         <text x={(plot.l + plot.r) / 2} y={plot.b + 36} textAnchor="middle" className="axis-title">{copy.xAxis}</text>
         <text transform={`translate(14 ${(plot.t + plot.b) / 2}) rotate(-90)`} textAnchor="middle" className="axis-title">{copy.yAxis}</text>
-        {corner('rising', plot.l + 8, plot.t + 4, 'start')}
-        {corner('contender', plot.r - 8, plot.t + 4, 'end')}
-        {corner('doomedNow', plot.l + 8, plot.b - 8, 'start')}
-        {corner('cliff', plot.r - 8, plot.b - 8, 'end')}
+        {corner('rising', plot.l, 18, 'start')}
+        {corner('contender', plot.r, 18, 'end')}
+        {corner('doomedNow', plot.l, plot.b + 36, 'start')}
+        {corner('cliff', plot.r, plot.b + 36, 'end')}
         {row && <text x={16} y={row.top + 10} className="row-label">{copy.rows[row.label]}</text>}
       </g>
     </svg>

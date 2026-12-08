@@ -128,7 +128,8 @@ export function Arena() {
     if (story && !story.has(t.id)) return DIM
     return 1
   }
-  const open = (t: Team) => dispatch({ type: 'select', id: t.id })
+  // clicking the selected team again closes it
+  const open = (t: Team) => dispatch({ type: 'select', id: sel.selected === t.id ? null : t.id })
   const hovered = sel.hovered ? model.byId.get(sel.hovered) : undefined
   const hoveredPos = hovered ? lay.pos.get(hovered.id) : undefined
   const hs = hovered ? model.score(hovered) : null

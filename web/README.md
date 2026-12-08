@@ -17,13 +17,14 @@ npm run logos     # download any missing team logos into public/logos/
 
 ## Where the data comes from
 
-`scripts/sync-data.mjs` runs before `dev` and `build`. It copies these files into `public/data/`, which git ignores:
+`scripts/sync-data.mjs` runs before `dev` and `build`. It writes these files into `public/data/`, which git ignores.
+The first three are Adam's file with Leo's NBA/NFL rows appended (from `LEO-DATA/doom_nba_nfl_csv/LEO-MODELS/exports/`):
 
 | File | From | What |
 |---|---|---|
-| `doom_scores_all_leagues.csv` | `ADAM-DATA/exports/` | every scored team, current season (the main file) |
-| `doom_scores_mlb_nhl.csv` | `ADAM-DATA/exports/` | MLB/NHL past seasons, predicted vs actual (track record) |
-| `comparables_current.csv` | `ADAM-DATA/exports/` | three similar past team-seasons per team |
+| `doom_scores_all_leagues.csv` | `ADAM-DATA/exports/` + Leo's `doom_scores_nba_nfl_current.csv` | every scored team, current season (the main file) |
+| `doom_scores_mlb_nhl.csv` | `ADAM-DATA/exports/` + Leo's `doom_scores_nba_nfl_history.csv` | past seasons, predicted vs actual (track record) |
+| `comparables_current.csv` | `ADAM-DATA/exports/` + Leo's `comparables_current.csv` | three similar past team-seasons per team |
 | `teams_current.csv` | `ADAM-DATA/exports/` | team registry: city, region, monogram, lat/lon |
 | `regions.topo.json` | `ADAM-DATA/map/data/` | region shapes for the map |
 | `logos.json` | built from `public/logos/` | team id to logo path |

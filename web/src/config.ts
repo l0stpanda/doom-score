@@ -32,7 +32,7 @@ export const BANDS: Band[] = [
   { min: 85, max: 100, key: 'doomed', label: 'Doomed', color: 'var(--band-doomed)' },
 ]
 /** Team mark sizes (px): crowded charts, lists, drawer and team page header. */
-export const MARK = { chart: 28, list: 40, header: 56 } as const
+export const MARK = { chart: 32, list: 46, header: 56 } as const
 
 /** Ring colour for teams without a score. */
 export const NEUTRAL = 'var(--unscored)'

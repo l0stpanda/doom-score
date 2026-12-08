@@ -286,12 +286,12 @@ describe('A1: stage and switch', () => {
     expect([...within(stage()).getByRole('status').querySelectorAll('dd')].map((e) => e.textContent)[0]).toBe('–')
   })
 
-  it('marks are 40px with one league shown, 28px with all', () => {
+  it('marks are 46px with one league shown, 32px with all', () => {
     home()
     const w = () => mark('Kansas City Royals').querySelector('svg')!.style.width
-    expect(w()).toBe('28px')
+    expect(w()).toBe('32px')
     fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: /^MLB$/ }))
-    expect(w()).toBe('40px')
+    expect(w()).toBe('46px')
     expect(document.querySelector<HTMLElement>('.stage .mark-btn[aria-label^="Boston Fleet,"]')!.style.opacity).toBe('0')
   })
 
@@ -353,10 +353,10 @@ describe('A1: stage and switch', () => {
     key('m')
     act(() => { fireEvent.click(regionPath('New York')) })
     const shown = shownMarks()
-    expect(shown.every((m) => m.querySelector('svg')!.style.width === '56px')).toBe(true) // 2 x 28
+    expect(shown.every((m) => m.querySelector('svg')!.style.width === '64px')).toBe(true) // 2 x 32
     const pts = shown.map(xy)
     for (let i = 0; i < pts.length; i++)
-      for (let j = i + 1; j < pts.length; j++) expect(Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1])).toBeGreaterThanOrEqual(56)
+      for (let j = i + 1; j < pts.length; j++) expect(Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1])).toBeGreaterThanOrEqual(64)
     // the New York teams share a few spots: every one moved off its spot has a leader line and a dot there
     const lines = stage().querySelectorAll('.leaders line')
     expect(lines.length).toBeGreaterThanOrEqual(shown.length - 1)
@@ -584,6 +584,16 @@ describe('team panel (click) and team page (compare)', () => {
     key('Escape')
     expect(dock()).toBeNull()
     expect(xy(mark('Boston Red Sox'))[1]).toBeGreaterThan(other[1])
+  })
+
+  it('clicking the selected team again closes its panel', () => {
+    home()
+    fireEvent.click(mark('Colorado Rockies'))
+    expect(dock()?.getAttribute('aria-label')).toBe('Colorado Rockies')
+    fireEvent.click(mark('Colorado Rockies'))
+    expect(dock()).toBeNull()
+    fireEvent.click(mark('Colorado Rockies'))
+    expect(dock()?.getAttribute('aria-label')).toBe('Colorado Rockies')
   })
 
   it('the panel says why in words and links to the full page and to compare', () => {

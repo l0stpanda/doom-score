@@ -108,7 +108,7 @@ export function chartLayout(model: Model, teams: Team[], W: number, H: number, s
   const placed = teams.filter((t) => model.score(t) !== null && model.standing(t) !== null)
   const rest = teams.filter((t) => !placed.includes(t)).sort((a, b) => a.league.localeCompare(b.league) || a.name.localeCompare(b.name))
   const band = rowBand(rest.length, W, size, 16)
-  const plot = { l: 56, r: W - 24, t: 24 + size / 2, b: H - 44 - band.height }
+  const plot = { l: 56, r: W - 24, t: 30 + size / 2, b: H - 44 - band.height } // top margin holds two quadrant labels
   const x = scaleLinear().domain([0, 100]).range([plot.l, plot.r])
   const y = scaleLinear().domain([1, 100]).range([plot.t, plot.b])
   const pts = new Map(placed.map((t) => [t.id, [x(model.standing(t)!), y(model.score(t)!)] as [number, number]]))
@@ -227,7 +227,7 @@ export function mapLayout(
   const step = size + GAP
   const clusters = fan([...pts.keys()], pts, spread ? size : size * 0.9, step, spread ? size * 0.85 : 0)
   // push overlapping clusters apart, pulled gently back home (as the Doom Map does)
-  for (let it = 0; it < 80; it++) {
+  for (let it = 0; it < 400; it++) {
     let moved = false
     for (let i = 0; i < clusters.length; i++)
       for (let j = i + 1; j < clusters.length; j++) {
@@ -246,9 +246,19 @@ export function mapLayout(
           moved = true
         }
       }
+    // the pull home stops halfway, so crowded areas (bigger marks) always finish fully apart
+    if (it < 200)
+      for (const m of clusters) {
+        m.c[0] += (m.home[0] - m.c[0]) * 0.02
+        m.c[1] += (m.home[1] - m.c[1]) * 0.02
+      }
+    // keep on-screen clusters on the stage, above the bottom row (a crowded coast must not push marks onto it);
+    // clusters whose real spot is off screen (zoomed in elsewhere) are left where they are
+    const bottom = H - 16 - band.height
     for (const m of clusters) {
-      m.c[0] += (m.home[0] - m.c[0]) * 0.02
-      m.c[1] += (m.home[1] - m.c[1]) * 0.02
+      if (m.home[0] < 0 || m.home[0] > W || m.home[1] < 0 || m.home[1] > H) continue
+      m.c[0] = Math.min(Math.max(m.c[0], m.R), W - m.R)
+      m.c[1] = Math.min(Math.max(m.c[1], m.R), bottom - m.R)
     }
     if (!moved) break
   }
