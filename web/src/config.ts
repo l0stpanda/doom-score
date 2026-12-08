@@ -31,8 +31,8 @@ export const BANDS: Band[] = [
   { min: 50, max: 84, key: 'worse', label: 'More doomed than average', color: 'var(--band-worse)' },
   { min: 85, max: 100, key: 'doomed', label: 'Doomed', color: 'var(--band-doomed)' },
 ]
-/** Team mark sizes (px): crowded charts, lists, drawer and team page header. */
-export const MARK = { chart: 32, list: 46, header: 56 } as const
+/** Team mark sizes (px): the stage with every league, the stage with one league, lists and drawer, team page header. */
+export const MARK = { chart: 40, solo: 52, list: 46, header: 56 } as const
 
 /** Ring colour for teams without a score. */
 export const NEUTRAL = 'var(--unscored)'

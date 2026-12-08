@@ -10,6 +10,9 @@
 // Clicking a team opens the team panel along the bottom (Dock): the stage keeps the space above it, so the chart
 // squeezes up and the map reframes, gliding once as the panel opens or closes, never while stepping between teams.
 // Hover shows one line (name, score, nickname); a double-click goes straight to the team page.
+// Typing in the header search highlights the teams that match, letter by letter: the rest dim on the chart, and on
+// the map the matches come through. Where marks crowd on the chart they are nudged apart (layout.ts), each with a
+// thin line back to a dot at its true spot.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { MARK } from '../config'
 import { copy } from '../copy'
@@ -17,6 +20,7 @@ import { useReducedMotion, useShowHint, useSize, useStoryTeams, useVisibleTeams 
 import { cameraKey, chartLayout, frameCamera, mapLayout, mapRowHeight, regionCamera, type Pos } from '../layout'
 import type { Team } from '../model'
 import { mapShapes, regionStats } from '../regions'
+import { matchesQuery, norm } from '../search'
 import { useStore } from '../store'
 import { ChartBase } from './ChartBase'
 import { MapBase, ZOOM_MS } from './MapBase'
@@ -40,7 +44,7 @@ export function Arena() {
   const reduce = useReducedMotion()
   const visible = useVisibleTeams()
   const visibleIds = useMemo(() => new Set(visible.map((t) => t.id)), [visible])
-  const size = sel.leagues.size === 1 ? MARK.list : MARK.chart
+  const size = sel.leagues.size === 1 ? MARK.solo : MARK.chart
   // the team panel takes the bottom of the stage while a team is picked
   const inset = sel.selected !== null ? DOCK_H : 0
   const chartH = H - inset
@@ -116,14 +120,21 @@ export function Arena() {
     return new Map(xs.map((id, i) => [id, i / Math.max(1, xs.length - 1)]))
   }, [lay])
 
+  // the header search: null = nothing typed, else the ids it matches
+  const q = norm(sel.query.trim())
+  const hits = useMemo(() => (q ? new Set(model.teams.filter((t) => matchesQuery(t, q)).map((t) => t.id)) : null), [model, q])
+
   const opacity = (t: Team): number => {
     if (!visibleIds.has(t.id)) return 0
     if (sel.view === 'map') {
-      // the whole map shows no teams; the selected team and a storyline's teams come through; zoomed: the region's
+      // the whole map shows no teams; the selected team, search matches and a storyline's teams come through;
+      // zoomed: the region's (search matches lit, the rest dimmed)
       if (t.id === sel.selected) return 1
-      if (sel.region !== null) return t.regionId === sel.region ? 1 : 0
+      if (sel.region !== null) return t.regionId !== sel.region ? 0 : hits && !hits.has(t.id) ? DIM : 1
+      if (hits) return hits.has(t.id) ? 1 : 0
       return story?.has(t.id) ? 1 : 0
     }
+    if (hits && !hits.has(t.id)) return DIM
     if (sel.region !== null && t.regionId !== sel.region) return DIM
     if (story && !story.has(t.id)) return DIM
     return 1
@@ -151,15 +162,15 @@ export function Arena() {
         <MapBase W={W} H={H} layout={map} rowHeight={rowH} cam={cam} animate={zoom.moving && sel.view === 'map'} teams={visible}
           active={sel.view === 'map'} showRow={sel.view === 'map' && rowShown} />
       </div>
-      {sel.view === 'map' && zoomedIn && (
-        <svg className={`leaders${zoom.moving ? ' moving' : ''}`} width={W} height={H} aria-hidden="true">
+      {((sel.view === 'map' && zoomedIn) || sel.view === 'chart') && (
+        <svg key={sel.view} className={`leaders on-${sel.view}${zoom.moving ? ' moving' : ''}`} width={W} height={H} aria-hidden="true">
           {order.filter((t) => opacity(t) > 0).map((t) => {
-            const p = map.pos.get(t.id)
+            const p = lay.pos.get(t.id)
             if (!p?.anchor) return null
             return (
-              <g key={t.id}>
+              <g key={t.id} style={opacity(t) < 1 ? { opacity: opacity(t) } : undefined}>
                 <line x1={p.anchor[0]} y1={p.anchor[1]} x2={p.x} y2={p.y} />
-                <circle cx={p.anchor[0]} cy={p.anchor[1]} r={3} />
+                <circle cx={p.anchor[0]} cy={p.anchor[1]} r={sel.view === 'chart' ? 2 : 3} />
               </g>
             )
           })}
@@ -176,7 +187,7 @@ export function Arena() {
           const inRow = lay.row !== null && p.y >= lay.row.top
           const base = sel.view === 'map' && !inRow ? mapSize : size
           const sz = isSel ? base + 8 : base
-          const z = isSel ? 4 : sel.hovered === t.id ? 2 : 1
+          const z = isSel ? 4 : sel.hovered === t.id ? 3 : hits?.has(t.id) ? 2 : 1
           return (
             <button key={t.id} type="button" className={`mark-btn${isSel ? ' big selected' : ''}`}
               style={{

@@ -30,6 +30,7 @@ export const copy = {
   fullPage: 'Full page',
   prev: 'Previous team',
   next: 'Next team',
+  stepOrder: 'A–Z, by doom band', // under the panel's ‹ › arrows: the order they step through
   close: 'Close',
   table: { team: 'Team', league: 'League', score: 'Outlook score', band: 'Band', quadrant: 'Quadrant', standing: 'Record vs league' },
   loading: 'Loading…',
@@ -96,7 +97,9 @@ export const copy = {
   trackCaption: 'Light line: our call · grey line: what happened',
   noTrack: 'No past seasons to check yet.',
   similarHeading: 'Teams that looked like this',
-  similarCaption: 'What happened the next season',
+  similarCaption: 'What happened the next season: their record, and their doom score',
+  nextRecordLabel: (winPct: number | null) => (winPct === null ? 'Next season record not known' : `Next season win rate ${winPct.toFixed(3).replace(/^0/, '')}`),
+  nextDoomLabel: (score: number | null) => (score === null ? 'Next season doom not known' : `Next season doom ${score}`),
   noSimilar: 'No similar past teams found yet.',
   threeHeading: 'Three seasons out',
   likelyRange: (lo: number, hi: number) => `Likely between ${lo} and ${hi}`,

@@ -17,6 +17,7 @@ export interface Selection {
   story: StoryId | null // active storyline (?story=)
   beforeStory: { view: View; region: string | null } | null // the view to restore when the storyline is cleared
   hint: HintAt | null // the one first-time hint on screen
+  query: string // what is typed in the header search; the stage highlights the teams it matches, letter by letter
 }
 
 export type Action =
@@ -29,6 +30,7 @@ export type Action =
   | { type: 'region'; id: string | null }
   | { type: 'story'; id: StoryId | null } // the active chip again, or null: clear and restore
   | { type: 'hint'; at: HintAt | null }
+  | { type: 'query'; q: string }
 
 export function reducer(s: Selection, a: Action): Selection {
   switch (a.type) {
@@ -63,6 +65,8 @@ export function reducer(s: Selection, a: Action): Selection {
       // never two at once: a new hint waits until the one on screen is gone
       if (a.at && s.hint) return s
       return { ...s, hint: a.at }
+    case 'query':
+      return s.query === a.q ? s : { ...s, query: a.q }
   }
 }
 
@@ -82,6 +86,7 @@ export function initialSelection(model: Model): Selection {
     story: isStoryId(story) ? story : null,
     beforeStory: isStoryId(story) ? { view: 'chart', region: null } : null,
     hint: null,
+    query: '',
   }
 }
 

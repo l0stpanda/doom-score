@@ -129,7 +129,13 @@ function TeamColumn({ team, n, onRemove, onFocus }: { team: Team; n: number; onR
                 <p className="muted">{copy.similarCaption}</p>
                 <ul className="tp-similar">
                   {similar.map((c) => (
-                    <li key={c.rank}><span>{c.team}, {c.season}</span><strong>{c.actual ?? '–'}</strong></li>
+                    <li key={c.rank}>
+                      <span className="sim-team">{c.team}, {c.season}</span>
+                      <span className="sim-record" aria-label={copy.nextRecordLabel(c.nextWinPct)}>
+                        {c.nextWinPct === null ? '–' : copy.winRate(c.nextWinPct)}
+                      </span>
+                      <strong className="sim-doom" aria-label={copy.nextDoomLabel(c.actual)}>{c.actual ?? '–'}</strong>
+                    </li>
                   ))}
                 </ul>
               </>

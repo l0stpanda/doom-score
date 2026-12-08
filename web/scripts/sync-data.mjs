@@ -7,6 +7,7 @@ import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSy
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { csvFormat, csvParse } from 'd3-dsv'
+import { addNextWinPct } from './comp-records.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repoRoot = resolve(here, '../..')
@@ -47,6 +48,18 @@ for (const [f, extra] of files) {
   const { text, n } = appendCsv(f, extra)
   writeFileSync(out, text)
   console.log(`synced ${f} + ${n} rows from ${extra.split('/').pop()}`)
+}
+
+// each comparable's record the season after (scripts/comp-records.mjs)
+{
+  const comps = resolve(outDir, 'comparables_current.csv')
+  const { text, found, total } = addNextWinPct(
+    readFileSync(comps, 'utf8'),
+    readFileSync(resolve(outDir, 'doom_scores_mlb_nhl.csv'), 'utf8'),
+    readFileSync(resolve(repoRoot, 'ADAM-DATA/data/mlb_nhl_model_slim.csv'), 'utf8'),
+  )
+  writeFileSync(comps, text)
+  console.log(`comparables: next-season record for ${found} of ${total}`)
 }
 
 // logo manifest (team_id -> path) from the committed files in public/logos; teams not listed show their monogram

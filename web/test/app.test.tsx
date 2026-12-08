@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../src/App'
 import type { Horizon } from '../src/config'
 import { parseDataset } from '../src/data'
-import { chartLayout } from '../src/layout'
+import { CHART_OVERLAP, chartLayout } from '../src/layout'
 import { makeModel } from '../src/model'
 import { QUADRANT_TOP, storyTeams } from '../src/storylines'
 import { suggestions } from '../src/teamFacts'
@@ -100,6 +100,24 @@ describe('data rules', () => {
   it('the drive pillars sum to the score shown', () => {
     render(<App dataset={dataset('scores_real.csv')} path="/team/MLB-colorado-rockies" />)
     expect(screen.getByText('Together these give a score of 96')).toBeTruthy()
+  })
+
+  it('teams that looked like this show their record the next season, beside their doom', () => {
+    render(<App dataset={dataset('scores_real.csv')} path="/team/MLB-arizona-diamondbacks" />)
+    const sox = screen.getByText('Chicago White Sox, 2010').closest('li')!
+    expect(sox.querySelector('.sim-record')!.textContent).toBe('.488 win rate') // the 2011 White Sox: 79-83
+    expect(sox.querySelector('.sim-doom')!.textContent).toBe('59')
+    // older than the history file (it starts in 2008): the record comes from the model data
+    const padres = screen.getByText('San Diego Padres, 2006').closest('li')!
+    expect(padres.querySelector('.sim-record')!.textContent).toBe('.546 win rate')
+  })
+
+  it('the team panel says what order its arrows step through', () => {
+    window.history.replaceState(null, '', '/?team=MLB-colorado-rockies')
+    home()
+    const next = within(card()!).getByRole('button', { name: 'Next team' })
+    expect(next.getAttribute('aria-describedby')).toBe('dock-step-order')
+    expect(within(card()!).getByText('A–Z, by doom band')).toBeTruthy()
   })
 
   it('search finds a not-scored team by city', () => {
@@ -286,13 +304,53 @@ describe('A1: stage and switch', () => {
     expect([...within(stage()).getByRole('status').querySelectorAll('dd')].map((e) => e.textContent)[0]).toBe('–')
   })
 
-  it('marks are 46px with one league shown, 32px with all', () => {
+  it('marks are 52px with one league shown, 40px with all', () => {
     home()
     const w = () => mark('Kansas City Royals').querySelector('svg')!.style.width
-    expect(w()).toBe('32px')
+    expect(w()).toBe('40px')
     fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: /^MLB$/ }))
-    expect(w()).toBe('46px')
+    expect(w()).toBe('52px')
     expect(document.querySelector<HTMLElement>('.stage .mark-btn[aria-label^="Boston Fleet,"]')!.style.opacity).toBe('0')
+  })
+
+  it('typing in the search highlights the matching teams letter by letter; clearing it restores them', () => {
+    home()
+    const box = within(screen.getByRole('banner')).getByRole('combobox')
+    const lit = () => shownMarks().filter((m) => m.style.opacity === '1').map((m) => m.getAttribute('aria-label')!.split(',')[0])
+    const all = lit().length
+    fireEvent.change(box, { target: { value: 'r' } })
+    const r = lit()
+    expect(r.length).toBeLessThan(all)
+    expect(r).toContain('Colorado Rockies')
+    fireEvent.change(box, { target: { value: 'ro' } })
+    const ro = lit()
+    expect(ro.length).toBeLessThan(r.length)
+    expect(ro.every((n) => r.includes(n))).toBe(true)
+    fireEvent.change(box, { target: { value: 'rockies' } })
+    expect(lit()).toEqual(['Colorado Rockies'])
+    expect(mark('New York Yankees').style.opacity).toBe('0.15')
+    // on the map the matches come through
+    key('m')
+    expect(shownMarks().map((m) => m.getAttribute('aria-label')!.split(',')[0])).toEqual(['Colorado Rockies'])
+    key('c')
+    fireEvent.change(box, { target: { value: '' } })
+    expect(lit().length).toBe(all)
+  })
+
+  it('crowded chart marks are nudged apart, each moved one with a line to a dot at its true spot', () => {
+    const model = makeModel(dataset('scores_real.csv'), '1yr')
+    const size = 40
+    const lay = chartLayout(model, model.teams, 1280, 640, size)
+    const placed = model.teams.filter((t) => model.score(t) !== null && model.standing(t) !== null).map((t) => lay.pos.get(t.id)!)
+    let min = Infinity
+    for (let i = 0; i < placed.length; i++)
+      for (let j = i + 1; j < placed.length; j++) min = Math.min(min, Math.hypot(placed[i].x - placed[j].x, placed[i].y - placed[j].y))
+    expect(min).toBeGreaterThanOrEqual(size * (1 - CHART_OVERLAP) - 0.5)
+    expect(placed.some((p) => p.anchor)).toBe(true)
+    home()
+    const lines = stage().querySelectorAll('.leaders.on-chart line')
+    expect(lines.length).toBeGreaterThan(0)
+    expect(stage().querySelectorAll('.leaders.on-chart circle').length).toBe(lines.length)
   })
 
   it('search finds a team and opens it; nothing is kept as a saved team', () => {
@@ -353,10 +411,10 @@ describe('A1: stage and switch', () => {
     key('m')
     act(() => { fireEvent.click(regionPath('New York')) })
     const shown = shownMarks()
-    expect(shown.every((m) => m.querySelector('svg')!.style.width === '64px')).toBe(true) // 2 x 32
+    expect(shown.every((m) => m.querySelector('svg')!.style.width === '80px')).toBe(true) // 2 x 40
     const pts = shown.map(xy)
     for (let i = 0; i < pts.length; i++)
-      for (let j = i + 1; j < pts.length; j++) expect(Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1])).toBeGreaterThanOrEqual(64)
+      for (let j = i + 1; j < pts.length; j++) expect(Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1])).toBeGreaterThanOrEqual(80)
     // the New York teams share a few spots: every one moved off its spot has a leader line and a dot there
     const lines = stage().querySelectorAll('.leaders line')
     expect(lines.length).toBeGreaterThanOrEqual(shown.length - 1)

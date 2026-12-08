@@ -1,22 +1,28 @@
-// Combobox over all teams (scored or not): matches name, city and monogram.
+// Combobox over all teams (scored or not): matches name, city and monogram. With `highlight` (the home page's header
+// search) every keystroke also goes to the store, so the stage lights up the teams that match as you type.
 import { MARK } from '../config'
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { copy } from '../copy'
 import type { Team } from '../model'
+import { matchesQuery, norm } from '../search'
 import { useStore } from '../store'
 import { TeamMark } from './marks'
-
-const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 interface Props {
   onPick?: (t: Team) => void
   league?: string | null // with an empty query, list this league's teams
   large?: boolean
+  highlight?: boolean // light up the matches on the stage as you type
 }
 
-export function Search({ onPick, league = null, large = false }: Props) {
+export function Search({ onPick, league = null, large = false, highlight = false }: Props) {
   const { model, dispatch } = useStore()
   const [q, setQ] = useState('')
+  useEffect(() => {
+    if (highlight) dispatch({ type: 'query', q })
+  }, [highlight, q, dispatch])
+  // leaving the page (or turning highlighting off) clears the stage's highlight
+  useEffect(() => () => { if (highlight) dispatch({ type: 'query', q: '' }) }, [highlight, dispatch])
   const [active, setActive] = useState(0)
   const listId = useId()
   const matches = useMemo(() => {
@@ -24,7 +30,7 @@ export function Search({ onPick, league = null, large = false }: Props) {
     if (!n) return league ? model.teams.filter((t) => t.league === league).sort((a, b) => a.name.localeCompare(b.name)) : []
     return model.teams
       .filter((t) => !league || t.league === league)
-      .filter((t) => [t.name, t.city ?? '', t.monogram].some((f) => norm(f).includes(n)))
+      .filter((t) => matchesQuery(t, n))
       .sort((a, b) => Number(!norm(a.name).startsWith(n)) - Number(!norm(b.name).startsWith(n)) || a.name.localeCompare(b.name))
       .slice(0, 8)
   }, [q, model, league])

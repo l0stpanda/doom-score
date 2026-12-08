@@ -138,8 +138,11 @@ export function Dock({ teams, open }: { teams: Team[]; open: boolean }) {
       <DockBody key={team.id} team={team} />
       <nav className="dock-nav">
         <span className="dock-step">
-          <button type="button" onClick={() => go(-1)} aria-label={copy.prev}>‹</button>
-          <button type="button" onClick={() => go(1)} aria-label={copy.next}>›</button>
+          <span className="dock-step-btns">
+            <button type="button" onClick={() => go(-1)} aria-label={copy.prev} aria-describedby="dock-step-order">‹</button>
+            <button type="button" onClick={() => go(1)} aria-label={copy.next} aria-describedby="dock-step-order">›</button>
+          </span>
+          <span id="dock-step-order" className="dock-step-order">{copy.stepOrder}</span>
         </span>
         <a className="dock-full" href={page}>{copy.fullPage} →</a>
         {model.score(team) !== null && <a className="link dock-compare" href={`${page}?compare=1`}>{copy.compare}</a>}

@@ -4,6 +4,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { csvFormat, csvParse } from 'd3-dsv'
+import { addNextWinPct } from './comp-records.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = resolve(here, '../..')
@@ -17,6 +18,9 @@ const write = (name, rows, columns) => writeFileSync(resolve(out, name), csvForm
 // 1. the real file (+ the side files every fixture shares)
 write('scores_real.csv', main, main.columns)
 for (const f of ['doom_scores_mlb_nhl.csv', 'comparables_current.csv', 'teams_current.csv']) copyFileSync(exp(f), resolve(out, f))
+const fixtureComps = resolve(out, 'comparables_current.csv')
+writeFileSync(fixtureComps, addNextWinPct(readFileSync(fixtureComps, 'utf8'), readFileSync(exp('doom_scores_mlb_nhl.csv'), 'utf8'),
+  readFileSync(resolve(repo, 'ADAM-DATA/data/mlb_nhl_model_slim.csv'), 'utf8')).text)
 copyFileSync(resolve(repo, 'ADAM-DATA/map/data/regions.topo.json'), resolve(out, 'regions.topo.json'))
 copyFileSync(resolve(here, '../public/data/logos.json'), resolve(out, 'logos.json')) // run sync-data first
 

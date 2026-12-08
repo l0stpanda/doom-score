@@ -36,6 +36,7 @@ export interface Comparable {
   season: string
   standing: number | null
   actual: number | null
+  nextWinPct: number | null // the team's win % the season after (scripts/comp-records.mjs), null when not known
 }
 
 const asNum = (v: Cell | undefined): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
@@ -141,6 +142,7 @@ export function makeModel(ds: Dataset, horizon: Horizon) {
         season: String(r.comp_season),
         standing: asNum(r.comp_standing_pct),
         actual: asNum(r[`comp_actual_score_${horizon}`]),
+        nextWinPct: asNum(r.comp_next_win_pct), // added by scripts/comp-records.mjs
       }))
       .sort((a, b) => a.rank - b.rank)
 

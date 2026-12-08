@@ -1,187 +1,187 @@
-team_id,comp_rank,comp_team_id,comp_team,comp_season,comp_standing_pct,comp_actual_score_1yr,comp_actual_score_3yr
-MLB-arizona-diamondbacks,1,MLB-chicago-white-sox,Chicago White Sox,2010,65.5,59,73
-MLB-arizona-diamondbacks,2,MLB-new-york-mets,New York Mets,2016,70.7,86,68
-MLB-arizona-diamondbacks,3,MLB-san-diego-padres,San Diego Padres,2006,74.1,20,70
-MLB-athletics,1,MLB-tampa-bay-rays,Tampa Bay Rays,2005,6.9,95,80
-MLB-athletics,2,MLB-washington-nationals,Washington Nationals,2023,15.5,86,89
-MLB-athletics,3,MLB-san-diego-padres,San Diego Padres,2003,6.9,39,31
-MLB-atlanta-braves,1,MLB-boston-red-sox,Boston Red Sox,2005,89.7,30,6
-MLB-atlanta-braves,2,MLB-cleveland-guardians,Cleveland Guardians,2001,79.3,70,76
-MLB-atlanta-braves,3,MLB-washington-nationals,Washington Nationals,2017,89.7,50,49
-MLB-baltimore-orioles,1,MLB-milwaukee-brewers,Milwaukee Brewers,2010,31.0,9,38
-MLB-baltimore-orioles,2,MLB-los-angeles-angels,Los Angeles Angels,2019,31.0,77,76
-MLB-baltimore-orioles,3,MLB-toronto-blue-jays,Toronto Blue Jays,2010,58.6,43,70
-MLB-boston-red-sox,1,MLB-los-angeles-dodgers,Los Angeles Dodgers,2008,51.7,9,29
-MLB-boston-red-sox,2,MLB-cleveland-guardians,Cleveland Guardians,2000,75.9,17,60
-MLB-boston-red-sox,3,MLB-los-angeles-dodgers,Los Angeles Dodgers,2000,69.0,32,34
-MLB-chicago-cubs,1,MLB-toronto-blue-jays,Toronto Blue Jays,2015,86.2,18,53
-MLB-chicago-cubs,2,MLB-arizona-diamondbacks,Arizona Diamondbacks,2001,82.8,12,58
-MLB-chicago-cubs,3,MLB-st-louis-cardinals,St. Louis Cardinals,2022,82.8,87,75
-MLB-chicago-white-sox,1,MLB-tampa-bay-rays,Tampa Bay Rays,2018,67.2,17,5
-MLB-chicago-white-sox,2,MLB-houston-astros,Houston Astros,2015,69.0,45,9
-MLB-chicago-white-sox,3,MLB-arizona-diamondbacks,Arizona Diamondbacks,2012,46.6,52,82
-MLB-cincinnati-reds,1,MLB-baltimore-orioles,Baltimore Orioles,2010,10.3,90,55
-MLB-cincinnati-reds,2,MLB-san-francisco-giants,San Francisco Giants,2008,19.0,20,15
-MLB-cincinnati-reds,3,MLB-cincinnati-reds,Cincinnati Reds,2009,37.9,15,16
-MLB-cleveland-guardians,1,MLB-minnesota-twins,Minnesota Twins,2005,62.1,8,20
-MLB-cleveland-guardians,2,MLB-pittsburgh-pirates,Pittsburgh Pirates,2017,31.0,43,84
-MLB-cleveland-guardians,3,MLB-cleveland-guardians,Cleveland Guardians,2020,79.3,52,47
-MLB-colorado-rockies,1,MLB-baltimore-orioles,Baltimore Orioles,2009,6.9,90,77
-MLB-colorado-rockies,2,MLB-philadelphia-phillies,Philadelphia Phillies,2000,1.7,32,37
-MLB-colorado-rockies,3,MLB-kansas-city-royals,Kansas City Royals,2006,3.4,91,92
-MLB-detroit-tigers,1,MLB-atlanta-braves,Atlanta Braves,2007,58.6,85,43
-MLB-detroit-tigers,2,MLB-texas-rangers,Texas Rangers,2006,50.0,70,52
-MLB-detroit-tigers,3,MLB-atlanta-braves,Atlanta Braves,2021,62.1,9,7
-MLB-houston-astros,1,MLB-toronto-blue-jays,Toronto Blue Jays,2017,37.9,75,71
-MLB-houston-astros,2,MLB-boston-red-sox,Boston Red Sox,2006,65.5,6,3
-MLB-houston-astros,3,MLB-boston-red-sox,Boston Red Sox,2022,43.1,68,50
-MLB-kansas-city-royals,1,MLB-colorado-rockies,Colorado Rockies,2015,13.8,70,33
-MLB-kansas-city-royals,2,MLB-arizona-diamondbacks,Arizona Diamondbacks,2021,1.7,68,40
-MLB-kansas-city-royals,3,MLB-baltimore-orioles,Baltimore Orioles,2003,27.6,61,81
-MLB-los-angeles-angels,1,MLB-chicago-white-sox,Chicago White Sox,2017,10.3,92,66
-MLB-los-angeles-angels,2,MLB-cincinnati-reds,Cincinnati Reds,2015,3.4,92,94
-MLB-los-angeles-angels,3,MLB-minnesota-twins,Minnesota Twins,2016,0.0,30,29
-MLB-los-angeles-dodgers,1,MLB-philadelphia-phillies,Philadelphia Phillies,2011,100.0,55,79
-MLB-los-angeles-dodgers,2,MLB-boston-red-sox,Boston Red Sox,2007,98.3,10,8
-MLB-los-angeles-dodgers,3,MLB-los-angeles-dodgers,Los Angeles Dodgers,2022,100.0,8,4
-MLB-miami-marlins,1,MLB-cleveland-guardians,Cleveland Guardians,2004,44.8,14,17
-MLB-miami-marlins,2,MLB-arizona-diamondbacks,Arizona Diamondbacks,2008,48.3,85,71
-MLB-miami-marlins,3,MLB-cleveland-guardians,Cleveland Guardians,2015,51.7,10,5
-MLB-milwaukee-brewers,1,MLB-tampa-bay-rays,Tampa Bay Rays,2010,96.6,17,15
-MLB-milwaukee-brewers,2,MLB-cleveland-guardians,Cleveland Guardians,2007,98.3,57,85
-MLB-milwaukee-brewers,3,MLB-athletics,Athletics,2001,96.6,6,8
-MLB-minnesota-twins,1,MLB-cincinnati-reds,Cincinnati Reds,2006,50.0,82,82
-MLB-minnesota-twins,2,MLB-washington-nationals,Washington Nationals,2007,29.3,95,97
-MLB-minnesota-twins,3,MLB-minnesota-twins,Minnesota Twins,2018,37.9,10,24
-MLB-new-york-mets,1,MLB-boston-red-sox,Boston Red Sox,2015,37.9,12,4
-MLB-new-york-mets,2,MLB-los-angeles-angels,Los Angeles Angels,2019,31.0,77,76
-MLB-new-york-mets,3,MLB-chicago-cubs,Chicago Cubs,2002,19.0,23,36
-MLB-new-york-yankees,1,MLB-los-angeles-dodgers,Los Angeles Dodgers,2022,100.0,8,4
-MLB-new-york-yankees,2,MLB-houston-astros,Houston Astros,2003,69.0,17,21
-MLB-new-york-yankees,3,MLB-new-york-yankees,New York Yankees,2022,86.2,52,13
-MLB-philadelphia-phillies,1,MLB-los-angeles-dodgers,Los Angeles Dodgers,2001,63.8,30,24
-MLB-philadelphia-phillies,2,MLB-arizona-diamondbacks,Arizona Diamondbacks,2000,63.8,14,21
-MLB-philadelphia-phillies,3,MLB-philadelphia-phillies,Philadelphia Phillies,2021,51.7,30,11
-MLB-pittsburgh-pirates,1,MLB-toronto-blue-jays,Toronto Blue Jays,2006,69.0,45,53
-MLB-pittsburgh-pirates,2,MLB-arizona-diamondbacks,Arizona Diamondbacks,2012,46.6,52,82
-MLB-pittsburgh-pirates,3,MLB-kansas-city-royals,Kansas City Royals,2013,60.3,17,17
-MLB-san-diego-padres,1,MLB-chicago-cubs,Chicago Cubs,2020,72.4,83,70
-MLB-san-diego-padres,2,MLB-washington-nationals,Washington Nationals,2017,89.7,50,49
-MLB-san-diego-padres,3,MLB-chicago-white-sox,Chicago White Sox,2022,50.0,90,97
-MLB-san-francisco-giants,1,MLB-baltimore-orioles,Baltimore Orioles,2001,6.9,85,79
-MLB-san-francisco-giants,2,MLB-chicago-cubs,Chicago Cubs,2012,3.4,89,63
-MLB-san-francisco-giants,3,MLB-chicago-cubs,Chicago Cubs,2002,19.0,23,36
-MLB-seattle-mariners,1,MLB-colorado-rockies,Colorado Rockies,2020,27.6,73,90
-MLB-seattle-mariners,2,MLB-baltimore-orioles,Baltimore Orioles,2013,53.4,7,15
-MLB-seattle-mariners,3,MLB-baltimore-orioles,Baltimore Orioles,2015,48.3,18,73
-MLB-st-louis-cardinals,1,MLB-pittsburgh-pirates,Pittsburgh Pirates,2004,34.5,92,96
-MLB-st-louis-cardinals,2,MLB-miami-marlins,Miami Marlins,2022,27.6,37,73
-MLB-st-louis-cardinals,3,MLB-pittsburgh-pirates,Pittsburgh Pirates,2017,31.0,43,84
-MLB-tampa-bay-rays,1,MLB-athletics,Athletics,2018,89.7,13,13
-MLB-tampa-bay-rays,2,MLB-milwaukee-brewers,Milwaukee Brewers,2018,86.2,30,24
-MLB-tampa-bay-rays,3,MLB-kansas-city-royals,Kansas City Royals,2015,89.7,52,74
-MLB-texas-rangers,1,MLB-chicago-cubs,Chicago Cubs,2021,20.7,68,55
-MLB-texas-rangers,2,MLB-cincinnati-reds,Cincinnati Reds,2006,50.0,82,82
-MLB-texas-rangers,3,MLB-baltimore-orioles,Baltimore Orioles,2000,31.0,92,88
-MLB-toronto-blue-jays,1,MLB-new-york-yankees,New York Yankees,2014,58.6,23,23
-MLB-toronto-blue-jays,2,MLB-san-francisco-giants,San Francisco Giants,2018,29.3,61,29
-MLB-toronto-blue-jays,3,MLB-san-francisco-giants,San Francisco Giants,2019,41.4,52,26
-MLB-washington-nationals,1,MLB-colorado-rockies,Colorado Rockies,2013,29.3,94,92
-MLB-washington-nationals,2,MLB-kansas-city-royals,Kansas City Royals,2020,27.6,77,93
-MLB-washington-nationals,3,MLB-cincinnati-reds,Cincinnati Reds,2018,22.4,65,50
-NHL-anaheim-ducks,1,NHL-carolina-hurricanes,Carolina Hurricanes,2015-16,41.4,72,59
-NHL-anaheim-ducks,2,NHL-carolina-hurricanes,Carolina Hurricanes,2016-17,32.8,70,37
-NHL-anaheim-ducks,3,NHL-chicago-blackhawks,Chicago Blackhawks,2006-07,15.5,70,20
-NHL-boston-bruins,1,NHL-st-louis-blues,St. Louis Blues,2016-17,67.2,57,21
-NHL-boston-bruins,2,NHL-new-york-islanders,New York Islanders,2016-17,46.6,73,32
-NHL-boston-bruins,3,NHL-winnipeg-jets,Winnipeg Jets,2021-22,41.9,39,10
-NHL-buffalo-sabres,1,NHL-philadelphia-flyers,Philadelphia Flyers,2019-20,83.3,63,85
-NHL-buffalo-sabres,2,NHL-tampa-bay-lightning,Tampa Bay Lightning,2014-15,86.2,35,20
-NHL-buffalo-sabres,3,NHL-pittsburgh-penguins,Pittsburgh Penguins,2007-08,87.9,21,12
-NHL-calgary-flames,1,NHL-new-jersey-devils,New Jersey Devils,2018-19,6.7,85,92
-NHL-calgary-flames,2,NHL-montreal-canadiens,Montréal Canadiens,2022-23,12.9,89,51
-NHL-calgary-flames,3,NHL-new-york-islanders,New York Islanders,2009-10,12.1,90,88
-NHL-carolina-hurricanes,1,NHL-carolina-hurricanes,Carolina Hurricanes,2021-22,93.5,6,7
-NHL-carolina-hurricanes,2,NHL-st-louis-blues,St. Louis Blues,2014-15,91.4,8,20
-NHL-carolina-hurricanes,3,NHL-colorado-avalanche,Colorado Avalanche,2021-22,96.8,14,12
-NHL-chicago-blackhawks,1,NHL-washington-capitals,Washington Capitals,2005-06,10.3,90,46
-NHL-chicago-blackhawks,2,NHL-columbus-blue-jackets,Columbus Blue Jackets,2005-06,15.5,83,82
-NHL-chicago-blackhawks,3,NHL-vancouver-canucks,Vancouver Canucks,2018-19,26.7,50,66
-NHL-colorado-avalanche,1,NHL-vancouver-canucks,Vancouver Canucks,2010-11,100.0,5,24
-NHL-colorado-avalanche,2,NHL-dallas-stars,Dallas Stars,2007-08,74.1,79,69
-NHL-colorado-avalanche,3,NHL-vancouver-canucks,Vancouver Canucks,2009-10,84.5,5,3
-NHL-columbus-blue-jackets,1,NHL-winnipeg-jets,Winnipeg Jets,2014-15,56.9,85,50
-NHL-columbus-blue-jackets,2,NHL-ottawa-senators,Ottawa Senators,2011-12,50.0,39,50
-NHL-columbus-blue-jackets,3,NHL-florida-panthers,Florida Panthers,2005-06,31.0,73,69
-NHL-dallas-stars,1,NHL-pittsburgh-penguins,Pittsburgh Penguins,2016-17,96.6,26,15
-NHL-dallas-stars,2,NHL-philadelphia-flyers,Philadelphia Flyers,2005-06,74.1,95,55
-NHL-dallas-stars,3,NHL-st-louis-blues,St. Louis Blues,2019-20,96.7,43,46
-NHL-detroit-red-wings,1,NHL-chicago-blackhawks,Chicago Blackhawks,2020-21,35.0,88,95
-NHL-detroit-red-wings,2,NHL-dallas-stars,Dallas Stars,2021-22,54.8,18,7
-NHL-detroit-red-wings,3,NHL-new-jersey-devils,New Jersey Devils,2017-18,55.0,92,94
-NHL-edmonton-oilers,1,NHL-utah-mammoth,Utah Mammoth,2011-12,65.5,63,82
-NHL-edmonton-oilers,2,NHL-pittsburgh-penguins,Pittsburgh Penguins,2018-19,76.7,16,17
-NHL-edmonton-oilers,3,NHL-vancouver-canucks,Vancouver Canucks,2008-09,79.3,13,4
-NHL-florida-panthers,1,NHL-toronto-maple-leafs,Toronto Maple Leafs,2005-06,39.7,61,83
-NHL-florida-panthers,2,NHL-nashville-predators,Nashville Predators,2007-08,44.8,70,39
-NHL-florida-panthers,3,NHL-utah-mammoth,Utah Mammoth,2012-13,39.7,61,89
-NHL-los-angeles-kings,1,NHL-calgary-flames,Calgary Flames,2007-08,56.9,27,43
-NHL-los-angeles-kings,2,NHL-minnesota-wild,Minnesota Wild,2009-10,27.6,73,76
-NHL-los-angeles-kings,3,NHL-vancouver-canucks,Vancouver Canucks,2013-14,19.0,23,83
-NHL-minnesota-wild,1,NHL-anaheim-ducks,Anaheim Ducks,2017-18,75.0,81,92
-NHL-minnesota-wild,2,NHL-new-york-rangers,New York Rangers,2007-08,74.1,35,58
-NHL-minnesota-wild,3,NHL-buffalo-sabres,Buffalo Sabres,2010-11,53.4,63,89
-NHL-montreal-canadiens,1,NHL-minnesota-wild,Minnesota Wild,2013-14,65.5,32,26
-NHL-montreal-canadiens,2,NHL-pittsburgh-penguins,Pittsburgh Penguins,2007-08,87.9,21,12
-NHL-montreal-canadiens,3,NHL-columbus-blue-jackets,Columbus Blue Jackets,2019-20,58.3,90,90
-NHL-nashville-predators,1,NHL-los-angeles-kings,Los Angeles Kings,2019-20,10.0,85,52
-NHL-nashville-predators,2,NHL-minnesota-wild,Minnesota Wild,2018-19,33.3,71,29
-NHL-nashville-predators,3,NHL-boston-bruins,Boston Bruins,2015-16,50.0,41,9
-NHL-new-jersey-devils,1,NHL-dallas-stars,Dallas Stars,2008-09,25.9,65,62
-NHL-new-jersey-devils,2,NHL-philadelphia-flyers,Philadelphia Flyers,2016-17,37.9,33,36
-NHL-new-jersey-devils,3,NHL-dallas-stars,Dallas Stars,2009-10,37.9,52,69
-NHL-new-york-islanders,1,NHL-florida-panthers,Florida Panthers,2019-20,50.0,9,13
-NHL-new-york-islanders,2,NHL-new-york-islanders,New York Islanders,2006-07,44.8,89,96
-NHL-new-york-islanders,3,NHL-vancouver-canucks,Vancouver Canucks,2013-14,19.0,23,83
-NHL-new-york-rangers,1,NHL-philadelphia-flyers,Philadelphia Flyers,2009-10,37.9,9,20
-NHL-new-york-rangers,2,NHL-calgary-flames,Calgary Flames,2020-21,35.0,14,44
-NHL-new-york-rangers,3,NHL-philadelphia-flyers,Philadelphia Flyers,2021-22,9.7,84,86
-NHL-ottawa-senators,1,NHL-new-york-rangers,New York Rangers,2007-08,74.1,35,58
-NHL-ottawa-senators,2,NHL-winnipeg-jets,Winnipeg Jets,2014-15,56.9,85,50
-NHL-ottawa-senators,3,NHL-colorado-avalanche,Colorado Avalanche,2006-07,55.2,28,58
-NHL-philadelphia-flyers,1,NHL-colorado-avalanche,Colorado Avalanche,2013-14,93.1,73,90
-NHL-philadelphia-flyers,2,NHL-st-louis-blues,St. Louis Blues,2008-09,50.0,50,35
-NHL-philadelphia-flyers,3,NHL-columbus-blue-jackets,Columbus Blue Jackets,2012-13,48.3,45,80
-NHL-pittsburgh-penguins,1,NHL-philadelphia-flyers,Philadelphia Flyers,2007-08,67.2,21,24
-NHL-pittsburgh-penguins,2,NHL-new-york-islanders,New York Islanders,2018-19,86.7,29,41
-NHL-pittsburgh-penguins,3,NHL-seattle-kraken,Seattle Kraken,2022-23,64.5,79,93
-NHL-san-jose-sharks,1,NHL-columbus-blue-jackets,Columbus Blue Jackets,2022-23,4.8,91,78
-NHL-san-jose-sharks,2,NHL-detroit-red-wings,Detroit Red Wings,2021-22,22.6,80,72
-NHL-san-jose-sharks,3,NHL-utah-mammoth,Utah Mammoth,2022-23,16.1,87,75
-NHL-seattle-kraken,1,NHL-florida-panthers,Florida Panthers,2005-06,31.0,73,69
-NHL-seattle-kraken,2,NHL-edmonton-oilers,Edmonton Oilers,2009-10,0.0,95,96
-NHL-seattle-kraken,3,NHL-utah-mammoth,Utah Mammoth,2005-06,24.1,94,94
-NHL-st-louis-blues,1,NHL-carolina-hurricanes,Carolina Hurricanes,2011-12,24.1,87,92
-NHL-st-louis-blues,2,NHL-detroit-red-wings,Detroit Red Wings,2016-17,19.0,87,95
-NHL-st-louis-blues,3,NHL-montreal-canadiens,Montréal Canadiens,2006-07,37.9,8,30
-NHL-tampa-bay-lightning,1,NHL-detroit-red-wings,Detroit Red Wings,2012-13,58.6,45,41
-NHL-tampa-bay-lightning,2,NHL-san-jose-sharks,San Jose Sharks,2013-14,87.9,79,45
-NHL-tampa-bay-lightning,3,NHL-pittsburgh-penguins,Pittsburgh Penguins,2011-12,89.7,6,13
-NHL-toronto-maple-leafs,1,NHL-colorado-avalanche,Colorado Avalanche,2008-09,6.9,35,74
-NHL-toronto-maple-leafs,2,NHL-new-york-islanders,New York Islanders,2017-18,30.0,11,20
-NHL-toronto-maple-leafs,3,NHL-boston-bruins,Boston Bruins,2005-06,15.5,80,34
-NHL-utah-mammoth,1,NHL-winnipeg-jets,Winnipeg Jets,2020-21,55.0,63,32
-NHL-utah-mammoth,2,NHL-new-york-rangers,New York Rangers,2012-13,58.6,35,12
-NHL-utah-mammoth,3,NHL-buffalo-sabres,Buffalo Sabres,2009-10,67.2,45,66
-NHL-vancouver-canucks,1,NHL-montreal-canadiens,Montréal Canadiens,2021-22,0.0,89,84
-NHL-vancouver-canucks,2,NHL-buffalo-sabres,Buffalo Sabres,2016-17,13.8,95,94
-NHL-vancouver-canucks,3,NHL-buffalo-sabres,Buffalo Sabres,2017-18,0.0,89,94
-NHL-vegas-golden-knights,1,NHL-st-louis-blues,St. Louis Blues,2018-19,66.7,6,17
-NHL-vegas-golden-knights,2,NHL-florida-panthers,Florida Panthers,2022-23,46.8,10,32
-NHL-vegas-golden-knights,3,NHL-new-york-rangers,New York Rangers,2013-14,62.1,5,9
-NHL-washington-capitals,1,NHL-vegas-golden-knights,Vegas Golden Knights,2021-22,48.4,10,11
-NHL-washington-capitals,2,NHL-boston-bruins,Boston Bruins,2010-11,77.6,20,5
-NHL-washington-capitals,3,NHL-boston-bruins,Boston Bruins,2011-12,75.9,12,13
-NHL-winnipeg-jets,1,NHL-st-louis-blues,St. Louis Blues,2020-21,55.0,22,48
-NHL-winnipeg-jets,2,NHL-san-jose-sharks,San Jose Sharks,2014-15,25.9,30,21
-NHL-winnipeg-jets,3,NHL-calgary-flames,Calgary Flames,2009-10,50.0,57,74
+team_id,comp_rank,comp_team_id,comp_team,comp_season,comp_standing_pct,comp_actual_score_1yr,comp_actual_score_3yr,comp_next_win_pct
+MLB-arizona-diamondbacks,1,MLB-chicago-white-sox,Chicago White Sox,2010,65.5,59,73,0.488
+MLB-arizona-diamondbacks,2,MLB-new-york-mets,New York Mets,2016,70.7,86,68,0.432
+MLB-arizona-diamondbacks,3,MLB-san-diego-padres,San Diego Padres,2006,74.1,20,70,0.546
+MLB-athletics,1,MLB-tampa-bay-rays,Tampa Bay Rays,2005,6.9,95,80,0.377
+MLB-athletics,2,MLB-washington-nationals,Washington Nationals,2023,15.5,86,89,0.438
+MLB-athletics,3,MLB-san-diego-padres,San Diego Padres,2003,6.9,39,31,0.537
+MLB-atlanta-braves,1,MLB-boston-red-sox,Boston Red Sox,2005,89.7,30,6,0.531
+MLB-atlanta-braves,2,MLB-cleveland-guardians,Cleveland Guardians,2001,79.3,70,76,0.457
+MLB-atlanta-braves,3,MLB-washington-nationals,Washington Nationals,2017,89.7,50,49,0.506
+MLB-baltimore-orioles,1,MLB-milwaukee-brewers,Milwaukee Brewers,2010,31.0,9,38,0.593
+MLB-baltimore-orioles,2,MLB-los-angeles-angels,Los Angeles Angels,2019,31.0,77,76,0.433
+MLB-baltimore-orioles,3,MLB-toronto-blue-jays,Toronto Blue Jays,2010,58.6,43,70,0.5
+MLB-boston-red-sox,1,MLB-los-angeles-dodgers,Los Angeles Dodgers,2008,51.7,9,29,0.586
+MLB-boston-red-sox,2,MLB-cleveland-guardians,Cleveland Guardians,2000,75.9,17,60,0.562
+MLB-boston-red-sox,3,MLB-los-angeles-dodgers,Los Angeles Dodgers,2000,69.0,32,34,0.531
+MLB-chicago-cubs,1,MLB-toronto-blue-jays,Toronto Blue Jays,2015,86.2,18,53,0.549
+MLB-chicago-cubs,2,MLB-arizona-diamondbacks,Arizona Diamondbacks,2001,82.8,12,58,0.605
+MLB-chicago-cubs,3,MLB-st-louis-cardinals,St. Louis Cardinals,2022,82.8,87,75,0.438
+MLB-chicago-white-sox,1,MLB-tampa-bay-rays,Tampa Bay Rays,2018,67.2,17,5,0.593
+MLB-chicago-white-sox,2,MLB-houston-astros,Houston Astros,2015,69.0,45,9,0.519
+MLB-chicago-white-sox,3,MLB-arizona-diamondbacks,Arizona Diamondbacks,2012,46.6,52,82,0.5
+MLB-cincinnati-reds,1,MLB-baltimore-orioles,Baltimore Orioles,2010,10.3,90,55,0.426
+MLB-cincinnati-reds,2,MLB-san-francisco-giants,San Francisco Giants,2008,19.0,20,15,0.543
+MLB-cincinnati-reds,3,MLB-cincinnati-reds,Cincinnati Reds,2009,37.9,15,16,0.562
+MLB-cleveland-guardians,1,MLB-minnesota-twins,Minnesota Twins,2005,62.1,8,20,0.593
+MLB-cleveland-guardians,2,MLB-pittsburgh-pirates,Pittsburgh Pirates,2017,31.0,43,84,0.509
+MLB-cleveland-guardians,3,MLB-cleveland-guardians,Cleveland Guardians,2020,79.3,52,47,0.494
+MLB-colorado-rockies,1,MLB-baltimore-orioles,Baltimore Orioles,2009,6.9,90,77,0.407
+MLB-colorado-rockies,2,MLB-philadelphia-phillies,Philadelphia Phillies,2000,1.7,32,37,0.531
+MLB-colorado-rockies,3,MLB-kansas-city-royals,Kansas City Royals,2006,3.4,91,92,0.426
+MLB-detroit-tigers,1,MLB-atlanta-braves,Atlanta Braves,2007,58.6,85,43,0.444
+MLB-detroit-tigers,2,MLB-texas-rangers,Texas Rangers,2006,50.0,70,52,0.463
+MLB-detroit-tigers,3,MLB-atlanta-braves,Atlanta Braves,2021,62.1,9,7,0.623
+MLB-houston-astros,1,MLB-toronto-blue-jays,Toronto Blue Jays,2017,37.9,75,71,0.451
+MLB-houston-astros,2,MLB-boston-red-sox,Boston Red Sox,2006,65.5,6,3,0.593
+MLB-houston-astros,3,MLB-boston-red-sox,Boston Red Sox,2022,43.1,68,50,0.481
+MLB-kansas-city-royals,1,MLB-colorado-rockies,Colorado Rockies,2015,13.8,70,33,0.463
+MLB-kansas-city-royals,2,MLB-arizona-diamondbacks,Arizona Diamondbacks,2021,1.7,68,40,0.457
+MLB-kansas-city-royals,3,MLB-baltimore-orioles,Baltimore Orioles,2003,27.6,61,81,0.481
+MLB-los-angeles-angels,1,MLB-chicago-white-sox,Chicago White Sox,2017,10.3,92,66,0.383
+MLB-los-angeles-angels,2,MLB-cincinnati-reds,Cincinnati Reds,2015,3.4,92,94,0.42
+MLB-los-angeles-angels,3,MLB-minnesota-twins,Minnesota Twins,2016,0.0,30,29,0.525
+MLB-los-angeles-dodgers,1,MLB-philadelphia-phillies,Philadelphia Phillies,2011,100.0,55,79,0.5
+MLB-los-angeles-dodgers,2,MLB-boston-red-sox,Boston Red Sox,2007,98.3,10,8,0.586
+MLB-los-angeles-dodgers,3,MLB-los-angeles-dodgers,Los Angeles Dodgers,2022,100.0,8,4,0.617
+MLB-miami-marlins,1,MLB-cleveland-guardians,Cleveland Guardians,2004,44.8,14,17,0.574
+MLB-miami-marlins,2,MLB-arizona-diamondbacks,Arizona Diamondbacks,2008,48.3,85,71,0.432
+MLB-miami-marlins,3,MLB-cleveland-guardians,Cleveland Guardians,2015,51.7,10,5,0.584
+MLB-milwaukee-brewers,1,MLB-tampa-bay-rays,Tampa Bay Rays,2010,96.6,17,15,0.562
+MLB-milwaukee-brewers,2,MLB-cleveland-guardians,Cleveland Guardians,2007,98.3,57,85,0.5
+MLB-milwaukee-brewers,3,MLB-athletics,Athletics,2001,96.6,6,8,0.636
+MLB-minnesota-twins,1,MLB-cincinnati-reds,Cincinnati Reds,2006,50.0,82,82,0.444
+MLB-minnesota-twins,2,MLB-washington-nationals,Washington Nationals,2007,29.3,95,97,0.366
+MLB-minnesota-twins,3,MLB-minnesota-twins,Minnesota Twins,2018,37.9,10,24,0.623
+MLB-new-york-mets,1,MLB-boston-red-sox,Boston Red Sox,2015,37.9,12,4,0.574
+MLB-new-york-mets,2,MLB-los-angeles-angels,Los Angeles Angels,2019,31.0,77,76,0.433
+MLB-new-york-mets,3,MLB-chicago-cubs,Chicago Cubs,2002,19.0,23,36,0.543
+MLB-new-york-yankees,1,MLB-los-angeles-dodgers,Los Angeles Dodgers,2022,100.0,8,4,0.617
+MLB-new-york-yankees,2,MLB-houston-astros,Houston Astros,2003,69.0,17,21,0.568
+MLB-new-york-yankees,3,MLB-new-york-yankees,New York Yankees,2022,86.2,52,13,0.506
+MLB-philadelphia-phillies,1,MLB-los-angeles-dodgers,Los Angeles Dodgers,2001,63.8,30,24,0.568
+MLB-philadelphia-phillies,2,MLB-arizona-diamondbacks,Arizona Diamondbacks,2000,63.8,14,21,0.568
+MLB-philadelphia-phillies,3,MLB-philadelphia-phillies,Philadelphia Phillies,2021,51.7,30,11,0.537
+MLB-pittsburgh-pirates,1,MLB-toronto-blue-jays,Toronto Blue Jays,2006,69.0,45,53,0.512
+MLB-pittsburgh-pirates,2,MLB-arizona-diamondbacks,Arizona Diamondbacks,2012,46.6,52,82,0.5
+MLB-pittsburgh-pirates,3,MLB-kansas-city-royals,Kansas City Royals,2013,60.3,17,17,0.549
+MLB-san-diego-padres,1,MLB-chicago-cubs,Chicago Cubs,2020,72.4,83,70,0.438
+MLB-san-diego-padres,2,MLB-washington-nationals,Washington Nationals,2017,89.7,50,49,0.506
+MLB-san-diego-padres,3,MLB-chicago-white-sox,Chicago White Sox,2022,50.0,90,97,0.377
+MLB-san-francisco-giants,1,MLB-baltimore-orioles,Baltimore Orioles,2001,6.9,85,79,0.414
+MLB-san-francisco-giants,2,MLB-chicago-cubs,Chicago Cubs,2012,3.4,89,63,0.407
+MLB-san-francisco-giants,3,MLB-chicago-cubs,Chicago Cubs,2002,19.0,23,36,0.543
+MLB-seattle-mariners,1,MLB-colorado-rockies,Colorado Rockies,2020,27.6,73,90,0.46
+MLB-seattle-mariners,2,MLB-baltimore-orioles,Baltimore Orioles,2013,53.4,7,15,0.593
+MLB-seattle-mariners,3,MLB-baltimore-orioles,Baltimore Orioles,2015,48.3,18,73,0.549
+MLB-st-louis-cardinals,1,MLB-pittsburgh-pirates,Pittsburgh Pirates,2004,34.5,92,96,0.414
+MLB-st-louis-cardinals,2,MLB-miami-marlins,Miami Marlins,2022,27.6,37,73,0.519
+MLB-st-louis-cardinals,3,MLB-pittsburgh-pirates,Pittsburgh Pirates,2017,31.0,43,84,0.509
+MLB-tampa-bay-rays,1,MLB-athletics,Athletics,2018,89.7,13,13,0.599
+MLB-tampa-bay-rays,2,MLB-milwaukee-brewers,Milwaukee Brewers,2018,86.2,30,24,0.549
+MLB-tampa-bay-rays,3,MLB-kansas-city-royals,Kansas City Royals,2015,89.7,52,74,0.5
+MLB-texas-rangers,1,MLB-chicago-cubs,Chicago Cubs,2021,20.7,68,55,0.457
+MLB-texas-rangers,2,MLB-cincinnati-reds,Cincinnati Reds,2006,50.0,82,82,0.444
+MLB-texas-rangers,3,MLB-baltimore-orioles,Baltimore Orioles,2000,31.0,92,88,0.392
+MLB-toronto-blue-jays,1,MLB-new-york-yankees,New York Yankees,2014,58.6,23,23,0.537
+MLB-toronto-blue-jays,2,MLB-san-francisco-giants,San Francisco Giants,2018,29.3,61,29,0.475
+MLB-toronto-blue-jays,3,MLB-san-francisco-giants,San Francisco Giants,2019,41.4,52,26,0.483
+MLB-washington-nationals,1,MLB-colorado-rockies,Colorado Rockies,2013,29.3,94,92,0.407
+MLB-washington-nationals,2,MLB-kansas-city-royals,Kansas City Royals,2020,27.6,77,93,0.457
+MLB-washington-nationals,3,MLB-cincinnati-reds,Cincinnati Reds,2018,22.4,65,50,0.463
+NHL-anaheim-ducks,1,NHL-carolina-hurricanes,Carolina Hurricanes,2015-16,41.4,72,59,0.53
+NHL-anaheim-ducks,2,NHL-carolina-hurricanes,Carolina Hurricanes,2016-17,32.8,70,37,0.506
+NHL-anaheim-ducks,3,NHL-chicago-blackhawks,Chicago Blackhawks,2006-07,15.5,70,20,0.537
+NHL-boston-bruins,1,NHL-st-louis-blues,St. Louis Blues,2016-17,67.2,57,21,0.573
+NHL-boston-bruins,2,NHL-new-york-islanders,New York Islanders,2016-17,46.6,73,32,0.488
+NHL-boston-bruins,3,NHL-winnipeg-jets,Winnipeg Jets,2021-22,41.9,39,10,0.579
+NHL-buffalo-sabres,1,NHL-philadelphia-flyers,Philadelphia Flyers,2019-20,83.3,63,85,0.518
+NHL-buffalo-sabres,2,NHL-tampa-bay-lightning,Tampa Bay Lightning,2014-15,86.2,35,20,0.591
+NHL-buffalo-sabres,3,NHL-pittsburgh-penguins,Pittsburgh Penguins,2007-08,87.9,21,12,0.604
+NHL-calgary-flames,1,NHL-new-jersey-devils,New Jersey Devils,2018-19,6.7,85,92,0.493
+NHL-calgary-flames,2,NHL-montreal-canadiens,Montréal Canadiens,2022-23,12.9,89,51,0.463
+NHL-calgary-flames,3,NHL-new-york-islanders,New York Islanders,2009-10,12.1,90,88,0.445
+NHL-carolina-hurricanes,1,NHL-carolina-hurricanes,Carolina Hurricanes,2021-22,93.5,6,7,0.689
+NHL-carolina-hurricanes,2,NHL-st-louis-blues,St. Louis Blues,2014-15,91.4,8,20,0.652
+NHL-carolina-hurricanes,3,NHL-colorado-avalanche,Colorado Avalanche,2021-22,96.8,14,12,0.665
+NHL-chicago-blackhawks,1,NHL-washington-capitals,Washington Capitals,2005-06,10.3,90,46,0.427
+NHL-chicago-blackhawks,2,NHL-columbus-blue-jackets,Columbus Blue Jackets,2005-06,15.5,83,82,0.445
+NHL-chicago-blackhawks,3,NHL-vancouver-canucks,Vancouver Canucks,2018-19,26.7,50,66,0.565
+NHL-colorado-avalanche,1,NHL-vancouver-canucks,Vancouver Canucks,2010-11,100.0,5,24,0.677
+NHL-colorado-avalanche,2,NHL-dallas-stars,Dallas Stars,2007-08,74.1,79,69,0.506
+NHL-colorado-avalanche,3,NHL-vancouver-canucks,Vancouver Canucks,2009-10,84.5,5,3,0.713
+NHL-columbus-blue-jackets,1,NHL-winnipeg-jets,Winnipeg Jets,2014-15,56.9,85,50,0.476
+NHL-columbus-blue-jackets,2,NHL-ottawa-senators,Ottawa Senators,2011-12,50.0,39,50,0.583
+NHL-columbus-blue-jackets,3,NHL-florida-panthers,Florida Panthers,2005-06,31.0,73,69,0.524
+NHL-dallas-stars,1,NHL-pittsburgh-penguins,Pittsburgh Penguins,2016-17,96.6,26,15,0.61
+NHL-dallas-stars,2,NHL-philadelphia-flyers,Philadelphia Flyers,2005-06,74.1,95,55,0.341
+NHL-dallas-stars,3,NHL-st-louis-blues,St. Louis Blues,2019-20,96.7,43,46,0.563
+NHL-detroit-red-wings,1,NHL-chicago-blackhawks,Chicago Blackhawks,2020-21,35.0,88,95,0.415
+NHL-detroit-red-wings,2,NHL-dallas-stars,Dallas Stars,2021-22,54.8,18,7,0.659
+NHL-detroit-red-wings,3,NHL-new-jersey-devils,New Jersey Devils,2017-18,55.0,92,94,0.439
+NHL-edmonton-oilers,1,NHL-utah-mammoth,Utah Mammoth,2011-12,65.5,63,82,0.531
+NHL-edmonton-oilers,2,NHL-pittsburgh-penguins,Pittsburgh Penguins,2018-19,76.7,16,17,0.623
+NHL-edmonton-oilers,3,NHL-vancouver-canucks,Vancouver Canucks,2008-09,79.3,13,4,0.628
+NHL-florida-panthers,1,NHL-toronto-maple-leafs,Toronto Maple Leafs,2005-06,39.7,61,83,0.555
+NHL-florida-panthers,2,NHL-nashville-predators,Nashville Predators,2007-08,44.8,70,39,0.537
+NHL-florida-panthers,3,NHL-utah-mammoth,Utah Mammoth,2012-13,39.7,61,89,0.543
+NHL-los-angeles-kings,1,NHL-calgary-flames,Calgary Flames,2007-08,56.9,27,43,0.598
+NHL-los-angeles-kings,2,NHL-minnesota-wild,Minnesota Wild,2009-10,27.6,73,76,0.524
+NHL-los-angeles-kings,3,NHL-vancouver-canucks,Vancouver Canucks,2013-14,19.0,23,83,0.616
+NHL-minnesota-wild,1,NHL-anaheim-ducks,Anaheim Ducks,2017-18,75.0,81,92,0.488
+NHL-minnesota-wild,2,NHL-new-york-rangers,New York Rangers,2007-08,74.1,35,58,0.579
+NHL-minnesota-wild,3,NHL-buffalo-sabres,Buffalo Sabres,2010-11,53.4,63,89,0.543
+NHL-montreal-canadiens,1,NHL-minnesota-wild,Minnesota Wild,2013-14,65.5,32,26,0.61
+NHL-montreal-canadiens,2,NHL-pittsburgh-penguins,Pittsburgh Penguins,2007-08,87.9,21,12,0.604
+NHL-montreal-canadiens,3,NHL-columbus-blue-jackets,Columbus Blue Jackets,2019-20,58.3,90,90,0.429
+NHL-nashville-predators,1,NHL-los-angeles-kings,Los Angeles Kings,2019-20,10.0,85,52,0.438
+NHL-nashville-predators,2,NHL-minnesota-wild,Minnesota Wild,2018-19,33.3,71,29,0.558
+NHL-nashville-predators,3,NHL-boston-bruins,Boston Bruins,2015-16,50.0,41,9,0.579
+NHL-new-jersey-devils,1,NHL-dallas-stars,Dallas Stars,2008-09,25.9,65,62,0.537
+NHL-new-jersey-devils,2,NHL-philadelphia-flyers,Philadelphia Flyers,2016-17,37.9,33,36,0.598
+NHL-new-jersey-devils,3,NHL-dallas-stars,Dallas Stars,2009-10,37.9,52,69,0.579
+NHL-new-york-islanders,1,NHL-florida-panthers,Florida Panthers,2019-20,50.0,9,13,0.705
+NHL-new-york-islanders,2,NHL-new-york-islanders,New York Islanders,2006-07,44.8,89,96,0.482
+NHL-new-york-islanders,3,NHL-vancouver-canucks,Vancouver Canucks,2013-14,19.0,23,83,0.616
+NHL-new-york-rangers,1,NHL-philadelphia-flyers,Philadelphia Flyers,2009-10,37.9,9,20,0.646
+NHL-new-york-rangers,2,NHL-calgary-flames,Calgary Flames,2020-21,35.0,14,44,0.677
+NHL-new-york-rangers,3,NHL-philadelphia-flyers,Philadelphia Flyers,2021-22,9.7,84,86,0.457
+NHL-ottawa-senators,1,NHL-new-york-rangers,New York Rangers,2007-08,74.1,35,58,0.579
+NHL-ottawa-senators,2,NHL-winnipeg-jets,Winnipeg Jets,2014-15,56.9,85,50,0.476
+NHL-ottawa-senators,3,NHL-colorado-avalanche,Colorado Avalanche,2006-07,55.2,28,58,0.579
+NHL-philadelphia-flyers,1,NHL-colorado-avalanche,Colorado Avalanche,2013-14,93.1,73,90,0.549
+NHL-philadelphia-flyers,2,NHL-st-louis-blues,St. Louis Blues,2008-09,50.0,50,35,0.549
+NHL-philadelphia-flyers,3,NHL-columbus-blue-jackets,Columbus Blue Jackets,2012-13,48.3,45,80,0.567
+NHL-pittsburgh-penguins,1,NHL-philadelphia-flyers,Philadelphia Flyers,2007-08,67.2,21,24,0.604
+NHL-pittsburgh-penguins,2,NHL-new-york-islanders,New York Islanders,2018-19,86.7,29,41,0.588
+NHL-pittsburgh-penguins,3,NHL-seattle-kraken,Seattle Kraken,2022-23,64.5,79,93,0.494
+NHL-san-jose-sharks,1,NHL-columbus-blue-jackets,Columbus Blue Jackets,2022-23,4.8,91,78,0.402
+NHL-san-jose-sharks,2,NHL-detroit-red-wings,Detroit Red Wings,2021-22,22.6,80,72,0.488
+NHL-san-jose-sharks,3,NHL-utah-mammoth,Utah Mammoth,2022-23,16.1,87,75,0.47
+NHL-seattle-kraken,1,NHL-florida-panthers,Florida Panthers,2005-06,31.0,73,69,0.524
+NHL-seattle-kraken,2,NHL-edmonton-oilers,Edmonton Oilers,2009-10,0.0,95,96,0.378
+NHL-seattle-kraken,3,NHL-utah-mammoth,Utah Mammoth,2005-06,24.1,94,94,0.409
+NHL-st-louis-blues,1,NHL-carolina-hurricanes,Carolina Hurricanes,2011-12,24.1,87,92,0.438
+NHL-st-louis-blues,2,NHL-detroit-red-wings,Detroit Red Wings,2016-17,19.0,87,95,0.445
+NHL-st-louis-blues,3,NHL-montreal-canadiens,Montréal Canadiens,2006-07,37.9,8,30,0.634
+NHL-tampa-bay-lightning,1,NHL-detroit-red-wings,Detroit Red Wings,2012-13,58.6,45,41,0.567
+NHL-tampa-bay-lightning,2,NHL-san-jose-sharks,San Jose Sharks,2013-14,87.9,79,45,0.543
+NHL-tampa-bay-lightning,3,NHL-pittsburgh-penguins,Pittsburgh Penguins,2011-12,89.7,6,13,0.75
+NHL-toronto-maple-leafs,1,NHL-colorado-avalanche,Colorado Avalanche,2008-09,6.9,35,74,0.579
+NHL-toronto-maple-leafs,2,NHL-new-york-islanders,New York Islanders,2017-18,30.0,11,20,0.628
+NHL-toronto-maple-leafs,3,NHL-boston-bruins,Boston Bruins,2005-06,15.5,80,34,0.463
+NHL-utah-mammoth,1,NHL-winnipeg-jets,Winnipeg Jets,2020-21,55.0,63,32,0.543
+NHL-utah-mammoth,2,NHL-new-york-rangers,New York Rangers,2012-13,58.6,35,12,0.585
+NHL-utah-mammoth,3,NHL-buffalo-sabres,Buffalo Sabres,2009-10,67.2,45,66,0.585
+NHL-vancouver-canucks,1,NHL-montreal-canadiens,Montréal Canadiens,2021-22,0.0,89,84,0.415
+NHL-vancouver-canucks,2,NHL-buffalo-sabres,Buffalo Sabres,2016-17,13.8,95,94,0.378
+NHL-vancouver-canucks,3,NHL-buffalo-sabres,Buffalo Sabres,2017-18,0.0,89,94,0.463
+NHL-vegas-golden-knights,1,NHL-st-louis-blues,St. Louis Blues,2018-19,66.7,6,17,0.662
+NHL-vegas-golden-knights,2,NHL-florida-panthers,Florida Panthers,2022-23,46.8,10,32,0.671
+NHL-vegas-golden-knights,3,NHL-new-york-rangers,New York Rangers,2013-14,62.1,5,9,0.689
+NHL-washington-capitals,1,NHL-vegas-golden-knights,Vegas Golden Knights,2021-22,48.4,10,11,0.677
+NHL-washington-capitals,2,NHL-boston-bruins,Boston Bruins,2010-11,77.6,20,5,0.622
+NHL-washington-capitals,3,NHL-boston-bruins,Boston Bruins,2011-12,75.9,12,13,0.646
+NHL-winnipeg-jets,1,NHL-st-louis-blues,St. Louis Blues,2020-21,55.0,22,48,0.665
+NHL-winnipeg-jets,2,NHL-san-jose-sharks,San Jose Sharks,2014-15,25.9,30,21,0.598
+NHL-winnipeg-jets,3,NHL-calgary-flames,Calgary Flames,2009-10,50.0,57,74,0.573

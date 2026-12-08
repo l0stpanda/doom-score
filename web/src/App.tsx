@@ -57,7 +57,7 @@ function Header({ home }: { home: boolean }) {
   return (
     <header className="site-header" ref={ref}>
       <a href="/" className="wordmark">{copy.wordmark}</a>
-      <Search onPick={(t) => {
+      <Search highlight={home} onPick={(t) => {
         if (home) withTransition(() => dispatch({ type: 'select', id: t.id }))
         else window.location.href = `/?team=${encodeURIComponent(t.id)}`
       }} />

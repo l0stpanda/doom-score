@@ -16,7 +16,7 @@ export function TeamMarkG({ team, size, ring = 2 }: MarkProps & { ring?: number 
   const { model } = useStore()
   const s = model.score(team)
   const r = size / 2 - ring / 2
-  const img = size * 0.64
+  const img = size * 0.7 // as big as the disc allows: a square logo's corners still clear the ring
   return (
     <g className="team-mark">
       <circle r={r} fill="var(--disc)" stroke={s === null ? NEUTRAL : model.band(s).color} strokeWidth={ring}

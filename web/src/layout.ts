@@ -102,7 +102,64 @@ const toSpread = (clusters: ReturnType<typeof fan>, pts: Map<string, [number, nu
   }
 }
 
-/** Chart mode: x = standing, y = score (100 at the bottom, by the origin). Touching expansion teams fan out; unscored teams go in a bottom row. */
+/** Marks on the chart may overlap by this share of their size at most, so every logo stays readable. */
+export const CHART_OVERLAP = 0.12
+
+/**
+ * Nudge crowded chart marks apart: overlapping pairs push each other off, while a spring pulls each mark back towards
+ * where it started (its true spot, or its place in an expansion fan; the pull stops halfway, so crowds always finish
+ * apart). Marks stay inside the plot. A mark that ends up off its true spot keeps that as an anchor, for the leader
+ * line and dot that show where it really is.
+ */
+function declutter(ids: string[], pos: Map<string, Pos>, truth: Map<string, [number, number]>, size: number, plot: Layout['plot']) {
+  const need = size * (1 - CHART_OVERLAP)
+  const start = ids.map((id) => [pos.get(id)!.x, pos.get(id)!.y])
+  const p = start.map((q) => [...q])
+  for (let it = 0; it < 300; it++) {
+    let moved = false
+    for (let i = 0; i < p.length; i++)
+      for (let j = i + 1; j < p.length; j++) {
+        let dx = p[j][0] - p[i][0]
+        let dy = p[j][1] - p[i][1]
+        let d = Math.hypot(dx, dy)
+        if (d >= need) continue
+        if (d < 0.01) {
+          // the same spot: part them along a fixed direction per pair, so the layout is the same on every render
+          const a = (i * 2.399 + j) % (2 * Math.PI)
+          dx = Math.cos(a)
+          dy = Math.sin(a)
+          d = 1
+        }
+        const push = (need - d) / 2 + 0.01
+        p[i][0] -= (dx / d) * push
+        p[i][1] -= (dy / d) * push
+        p[j][0] += (dx / d) * push
+        p[j][1] += (dy / d) * push
+        moved = true
+      }
+    if (it < 150)
+      p.forEach((q, i) => {
+        q[0] += (start[i][0] - q[0]) * 0.05
+        q[1] += (start[i][1] - q[1]) * 0.05
+      })
+    for (const q of p) {
+      q[0] = Math.min(Math.max(q[0], plot.l), plot.r)
+      q[1] = Math.min(Math.max(q[1], plot.t), plot.b)
+    }
+    if (!moved && it >= 150) break
+  }
+  ids.forEach((id, i) => {
+    const h = truth.get(id)!
+    const [x, y] = p[i]
+    const moved = Math.hypot(x - h[0], y - h[1]) > Math.max(LEADER_MIN, size / 4)
+    pos.set(id, { ...pos.get(id)!, x, y, ...(moved ? { anchor: h } : {}) })
+  })
+}
+
+/**
+ * Chart mode: x = standing, y = score (100 at the bottom, by the origin). Touching expansion teams fan out, then crowded
+ * marks are nudged apart (with leader lines to their true spots); unscored teams go in a bottom row.
+ */
 export function chartLayout(model: Model, teams: Team[], W: number, H: number, size: number): Layout {
   const pos = new Map<string, Pos>()
   const placed = teams.filter((t) => model.score(t) !== null && model.standing(t) !== null)
@@ -118,6 +175,7 @@ export function chartLayout(model: Model, teams: Team[], W: number, H: number, s
     const ids = placed.filter((t) => t.expansion && t.league === lg).map((t) => t.id)
     toPos(fan(ids, pts, size, size + GAP).filter((c) => c.g.length > 1), pos)
   }
+  declutter(placed.map((t) => t.id), pos, pts, size, plot)
   return { pos, plot, row: placeRow(rest, pos, W, H, size, 16, 'notScored') }
 }
 
