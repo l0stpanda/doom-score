@@ -1,5 +1,5 @@
 // The arena: one full-screen stage with every team as its logo mark. Chart / Map rearranges the same marks (keyed by
-// team_id), so a selected team stays selected through the switch. The switch is staged in CSS (index.css, "stage"):
+// team_id); switching to Map lets go of the team picked on the chart (store.ts). The switch is staged in CSS (index.css, "stage"):
 // base layers crossfade 150 ms -> marks move 400 ms (stagger <= 120 ms) -> labels and the region layer fade in 150 ms.
 // Under reduced motion everything swaps instantly. Marks are buttons: Tab order (league, then score), Enter opens the
 // card, screen-reader labels. M / C switch modes.

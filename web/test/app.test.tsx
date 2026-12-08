@@ -187,6 +187,7 @@ describe('theme', () => {
 })
 
 const stage = () => document.querySelector('.stage') as HTMLElement
+const regionSelect = () => screen.getByRole('combobox', { name: 'Region' }) as HTMLSelectElement
 const regionPath = (name: string) =>
   [...stage().querySelectorAll<SVGPathElement>('path.region')].find((p) => p.querySelector('title')?.textContent?.startsWith(name))!
 
@@ -213,19 +214,21 @@ describe('A1: stage and switch', () => {
     expect(stage().dataset.view).toBe('chart')
   })
 
-  it('the same marks move between modes, and the selection carries through', () => {
+  it('the same marks move between modes; switching to the map lets go of the team picked on the chart', () => {
     home()
-    const before = xy(mark('Colorado Rockies'))
+    const before = xy(anyMark('Colorado Rockies'))
     fireEvent.click(mark('Colorado Rockies'))
     expect(card()?.getAttribute('aria-label')).toBe('Colorado Rockies')
     key('m')
-    const el = mark('Colorado Rockies')
+    const el = anyMark('Colorado Rockies')
     expect(xy(el)).not.toEqual(before)
-    expect(el.classList.contains('selected')).toBe(true)
-    expect(el.style.zIndex).toBe('4') // travels on top
-    expect(card()?.getAttribute('aria-label')).toBe('Colorado Rockies')
-    expect(new URLSearchParams(window.location.search).get('team')).toBe('MLB-colorado-rockies')
+    expect(el.classList.contains('selected')).toBe(false)
+    expect(el.style.opacity).toBe('0') // the whole map shows no teams
+    expect(card()).toBeNull()
+    expect(new URLSearchParams(window.location.search).get('team')).toBeNull()
     expect(new URLSearchParams(window.location.search).get('view')).toBe('map')
+    key('c')
+    expect(card()).toBeNull() // still let go back on the chart
   })
 
   it('a shared link opens that mode with the card open', () => {
@@ -242,6 +245,12 @@ describe('A1: stage and switch', () => {
     fireEvent.click(mark('Seattle Torrent'))
     expect(card()?.getAttribute('aria-label')).toBe('Seattle Torrent')
     key('m')
+    expect(shownMarks()).toEqual([])
+    // a team picked on the map (here from the search) comes through
+    const box = within(screen.getByRole('banner')).getByRole('combobox')
+    fireEvent.change(box, { target: { value: 'Seattle Torrent' } })
+    fireEvent.keyDown(box, { key: 'Enter' })
+    expect(card()?.getAttribute('aria-label')).toBe('Seattle Torrent')
     expect(shownMarks().map((m) => m.getAttribute('aria-label')!.split(',')[0])).toEqual(['Seattle Torrent'])
     key('Escape')
     expect(card()).toBeNull()
@@ -447,7 +456,7 @@ describe('A1: stage and switch', () => {
     expect(within(stage()).getByRole('navigation').textContent).toContain('New York')
   })
 
-  it('the zoomed region stays highlighted back in Chart mode; the chip clears it', () => {
+  it('the zoomed region stays highlighted back in Chart mode; the region dropdown shows it and clears it', () => {
     home()
     key('m')
     act(() => { fireEvent.click(regionPath('New York')) })
@@ -456,9 +465,25 @@ describe('A1: stage and switch', () => {
     expect(mark('New York Yankees').style.opacity).toBe('1')
     const caption = () => stage().querySelector('.stage-caption')?.textContent
     expect(caption()).toMatch(/^New York: \d+ teams, average doom \d+$/)
-    fireEvent.click(screen.getByRole('button', { name: 'Clear region filter: New York' }))
+    expect(regionSelect().selectedOptions[0].textContent).toBe('New York')
+    fireEvent.change(regionSelect(), { target: { value: '' } })
     expect(mark('Colorado Rockies').style.opacity).toBe('1')
     expect(caption()).toBeUndefined()
+  })
+
+  it('the region dropdown filters the chart to one of the map regions, and the map zooms to it', () => {
+    home()
+    const names = [...regionSelect().options].map((o) => o.textContent)
+    expect(names[0]).toBe('All regions')
+    expect(names.slice(1)).toEqual([...names.slice(1)].sort((a, b) => a!.localeCompare(b!)))
+    expect(names).toContain('New York')
+    const ny = [...regionSelect().options].find((o) => o.textContent === 'New York')!.value
+    fireEvent.change(regionSelect(), { target: { value: ny } })
+    expect(mark('Colorado Rockies').style.opacity).toBe('0.15')
+    expect(mark('New York Yankees').style.opacity).toBe('1')
+    key('m')
+    expect(within(stage()).getByRole('navigation').textContent).toContain('New York')
+    expect(screen.queryByRole('combobox', { name: 'Region' })).toBeNull() // Chart mode only
   })
 
   it('the map legend explains the colours', () => {
@@ -524,13 +549,13 @@ describe('A2: storylines row', () => {
     key('m')
     act(() => { fireEvent.click(regionPath('New York')) })
     key('c') // the region carries over to the chart, where the storylines are
-    expect(screen.getByRole('button', { name: 'Clear region filter: New York' })).toBeTruthy()
+    expect(regionSelect().selectedOptions[0].textContent).toBe('New York')
     fireEvent.click(chip('Most doomed in each league'))
-    expect(screen.queryByRole('button', { name: 'Clear region filter: New York' })).toBeNull()
+    expect(regionSelect().value).toBe('')
     fireEvent.click(chip('Safest in each league')) // switching storylines keeps the view to go back to
     fireEvent.click(chip('Safest in each league'))
     expect(stage().dataset.view).toBe('chart')
-    expect(screen.getByRole('button', { name: 'Clear region filter: New York' })).toBeTruthy()
+    expect(regionSelect().selectedOptions[0].textContent).toBe('New York')
     expect(window.location.search).not.toContain('story')
   })
 

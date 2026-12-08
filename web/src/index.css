@@ -247,7 +247,12 @@ main.home[data-view='map'] { --row-h: 0px; } /* the storyline row is Chart mode 
 }
 .storylines .chip { white-space: nowrap; flex: none; }
 .storylines .clear-story { flex: none; font-size: 13px; }
-.storylines .region-chip { margin-left: 8px; }
+.region-select { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; flex: none; font-size: 13px; }
+.region-select select {
+  font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--rule); border-radius: 999px;
+  padding: 3px 10px; cursor: pointer;
+}
+.region-select.active select { border-color: var(--ink); font-weight: 600; }
 .hint {
   position: fixed; z-index: 50; transform: translate(-50%, 10px); max-width: 240px; padding: 6px 10px; border-radius: 6px;
   background: var(--ink); color: var(--ground); font-size: 13px; font-weight: 600; pointer-events: none;

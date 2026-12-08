@@ -69,9 +69,30 @@ function Header({ home }: { home: boolean }) {
   )
 }
 
-/** Under the header in Chart mode: the storyline chips, and the region chip while a region is picked. */
-function StorylineRow() {
+/** Chart mode's region filter: the map's regions (those with teams), A–Z. The same filter as clicking a region on the map. */
+function RegionSelect() {
   const { model, sel, dispatch } = useStore()
+  const regions = useMemo(
+    () => [...new Set(model.teams.flatMap((t) => (t.regionId ? [t.regionId] : [])))]
+      .map((id) => ({ id, name: model.regionName(id) }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    [model],
+  )
+  if (regions.length === 0) return null
+  return (
+    <label className={`region-select${sel.region ? ' active' : ''}`}>
+      <span className="muted">{copy.regionFilter}</span>
+      <select value={sel.region ?? ''} onChange={(e) => dispatch({ type: 'region', id: e.target.value || null })}>
+        <option value="">{copy.map.allRegions}</option>
+        {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+      </select>
+    </label>
+  )
+}
+
+/** Under the header in Chart mode: the storyline chips and the region filter. */
+function StorylineRow() {
+  const { sel, dispatch } = useStore()
   const showHint = useShowHint()
   if (sel.view === 'map') return null
   return (
@@ -89,12 +110,7 @@ function StorylineRow() {
       {sel.story && (
         <button type="button" className="link clear-story" onClick={() => dispatch({ type: 'story', id: null })}>{copy.clearStory}</button>
       )}
-      {sel.region && (
-        <button type="button" className="chip active region-chip" onClick={() => dispatch({ type: 'region', id: null })}
-          aria-label={copy.regionChipClear(model.regionName(sel.region))}>
-          {copy.regionChip(model.regionName(sel.region))} <span aria-hidden="true">✕</span>
-        </button>
-      )}
+      <RegionSelect />
     </div>
   )
 }

@@ -36,8 +36,10 @@ export function reducer(s: Selection, a: Action): Selection {
   switch (a.type) {
     case 'view':
       if (s.view === a.view) return s
-      // the storyline chips are Chart mode only, so going to the map ends a storyline
-      return a.view === 'map' && s.story ? { ...s, view: a.view, story: null, beforeStory: null } : { ...s, view: a.view }
+      // going to the map starts fresh: the team picked on the chart is let go, and the storyline ends (its chips are
+      // Chart mode only)
+      if (a.view === 'map') return { ...s, view: a.view, selected: null, hovered: null, story: null, beforeStory: null }
+      return { ...s, view: a.view }
     case 'select':
       return { ...s, selected: a.id }
     case 'hover':

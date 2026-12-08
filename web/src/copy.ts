@@ -72,8 +72,7 @@ export const copy = {
   stage: { label: (view: string) => (view === 'map' ? 'Teams on the map' : 'Teams on the chart') },
   rows: { notScored: 'Not scored yet', noLocation: 'Location not added yet' },
   storylinesLabel: 'Storylines',
-  regionChip: (region: string) => `Region: ${region}`,
-  regionChipClear: (region: string) => `Clear region filter: ${region}`,
+  regionFilter: 'Region',
   // the hover card: name, then doom and win % on their own lines
   tip: { doom: 'Doom', win: 'Win %', none: '–', est: 'est.', pct: (w: number) => `${(w * 100).toFixed(1)}%` },
   // the team panel and the team page
