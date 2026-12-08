@@ -247,10 +247,15 @@ main.home[data-view='map'] { --row-h: 0px; } /* the storyline row is Chart mode 
 }
 .storylines .chip { white-space: nowrap; flex: none; }
 .storylines .clear-story { flex: none; font-size: 13px; }
-.region-select { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; flex: none; font-size: 13px; }
+.region-select { position: relative; display: inline-flex; align-items: center; gap: 6px; margin-left: auto; flex: none; font-size: 13px; }
+/* our own arrow (the browser's sits on the rounded border): a chevron drawn inside the right padding */
 .region-select select {
-  font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--rule); border-radius: 999px;
-  padding: 3px 10px; cursor: pointer;
+  appearance: none; -webkit-appearance: none; font: inherit; color: var(--ink); background: var(--ground);
+  border: 1px solid var(--rule); border-radius: 999px; padding: 3px 30px 3px 12px; cursor: pointer;
+}
+.region-select::after {
+  content: ''; position: absolute; right: 13px; top: 50%; width: 6px; height: 6px; pointer-events: none;
+  border-right: 1.5px solid var(--muted-ink); border-bottom: 1.5px solid var(--muted-ink); transform: translateY(-70%) rotate(45deg);
 }
 .region-select.active select { border-color: var(--ink); font-weight: 600; }
 .hint {
@@ -292,11 +297,12 @@ main.home[data-view='map'] { --row-h: 0px; } /* the storyline row is Chart mode 
 .mark-btn .ink-ring { position: absolute; inset: -4px; border: 2px solid var(--ink); border-radius: 50%; pointer-events: none; }
 .mark-btn .direct {
   position: absolute; top: 50%; transform: translateY(-50%); white-space: nowrap; font-size: 13px; font-weight: 600;
-  color: var(--ink); text-shadow: 0 0 3px var(--ground), 0 0 3px var(--ground), 0 0 6px var(--ground); pointer-events: none;
+  color: var(--ink); pointer-events: none; padding: 2px 7px; border-radius: 4px;
+  background: color-mix(in srgb, var(--ground) 82%, transparent); /* slightly see-through, so the name reads over other logos */
 }
 .mark-btn .direct em { font-style: normal; font-weight: 400; color: var(--muted-ink); }
-.mark-btn .direct.right { left: calc(100% + 10px); }
-.mark-btn .direct.left { right: calc(100% + 10px); }
+.mark-btn .direct.right { left: calc(100% + 6px); }
+.mark-btn .direct.left { right: calc(100% + 6px); }
 /* in a bottom row the neighbours sit either side, so the name goes above, after the row label */
 .mark-btn .direct.above { left: 0; top: auto; bottom: calc(100% + 6px); transform: none; }
 .mark-tip { transform: translate(16px, -50%); z-index: 6; padding: 6px 10px; border-radius: 8px; font-size: 12px; line-height: 1.35;
