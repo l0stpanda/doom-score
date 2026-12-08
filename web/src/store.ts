@@ -35,7 +35,9 @@ export type Action =
 export function reducer(s: Selection, a: Action): Selection {
   switch (a.type) {
     case 'view':
-      return s.view === a.view ? s : { ...s, view: a.view }
+      if (s.view === a.view) return s
+      // the storyline chips are Chart mode only, so going to the map ends a storyline
+      return a.view === 'map' && s.story ? { ...s, view: a.view, story: null, beforeStory: null } : { ...s, view: a.view }
     case 'select':
       return { ...s, selected: a.id }
     case 'hover':
@@ -83,8 +85,8 @@ export function initialSelection(model: Model): Selection {
     hoveredRegion: null,
     leagues: new Set(),
     region: null,
-    story: isStoryId(story) ? story : null,
-    beforeStory: isStoryId(story) ? { view: 'chart', region: null } : null,
+    story: isStoryId(story) && view === 'chart' ? story : null, // the storyline chips are Chart mode only
+    beforeStory: isStoryId(story) && view === 'chart' ? { view: 'chart', region: null } : null,
     hint: null,
     query: '',
   }

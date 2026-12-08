@@ -84,8 +84,10 @@ describe('data rules', () => {
     const head = within(screen.getByRole('banner'))
     expect(head.getByRole('button', { name: /NBA\s*· not scored yet/ })).toBeTruthy()
     expect(head.getByRole('button', { name: /NFL\s*· not scored yet/ })).toBeTruthy()
-    expect(head.getByRole('button', { name: /WNBA\s*· current season/ })).toBeTruthy()
+    expect(head.getByRole('button', { name: /^WNBA$/ })).toBeTruthy() // no "current season" on the chips
+    expect(head.getByRole('button', { name: /^PWHL$/ })).toBeTruthy()
     expect(head.getByRole('button', { name: /^MLB$/ })).toBeTruthy()
+    expect(head.queryByText(/outlook/i)).toBeNull() // no outlook label in the header
     const unscored = [...document.querySelectorAll('.stage .mark-btn')].filter((m) => m.getAttribute('aria-label')!.endsWith('not scored yet'))
     expect(unscored.length).toBeGreaterThanOrEqual(62)
   })
@@ -100,6 +102,14 @@ describe('data rules', () => {
   it('the drive pillars sum to the score shown', () => {
     render(<App dataset={dataset('scores_real.csv')} path="/team/MLB-colorado-rockies" />)
     expect(screen.getByText('Together these give a score of 96')).toBeTruthy()
+  })
+
+  it('a PWHL team page says there is not enough data for the outlook, track record and similar teams', () => {
+    render(<App dataset={dataset('scores_real.csv')} path="/team/PWHL-HAM" />)
+    for (const h of ['Three seasons out', 'Have we been right about them?', 'Teams that looked like this']) {
+      const sec = screen.getByRole('heading', { name: h }).closest('section')!
+      expect(sec.textContent).toContain('There’s not enough data for this yet')
+    }
   })
 
   it('teams that looked like this show their record the next season, beside their doom', () => {
@@ -491,7 +501,6 @@ describe.each(FIXTURES)('A2: storylines compute on fixture %s', (_name, file, ho
         expect(model.score(t)).toBe(pick(...scores))
       }
     }
-    expect(storyTeams(model, teams, 'by-region')).toEqual([])
   })
 })
 
@@ -510,17 +519,18 @@ describe('A2: storylines row', () => {
     expect(mark('Colorado Rockies').style.opacity).toBe('0.15') // losing now
   })
 
-  it('clicking the active chip again restores the view you had, region zoom included', () => {
+  it('clicking the active chip again restores the view you had, region filter included', () => {
     home()
     key('m')
     act(() => { fireEvent.click(regionPath('New York')) })
+    key('c') // the region carries over to the chart, where the storylines are
+    expect(screen.getByRole('button', { name: 'Clear region filter: New York' })).toBeTruthy()
     fireEvent.click(chip('Most doomed in each league'))
-    expect(stage().dataset.view).toBe('chart')
     expect(screen.queryByRole('button', { name: 'Clear region filter: New York' })).toBeNull()
     fireEvent.click(chip('Safest in each league')) // switching storylines keeps the view to go back to
     fireEvent.click(chip('Safest in each league'))
-    expect(stage().dataset.view).toBe('map')
-    expect(within(stage()).getByRole('navigation').textContent).toContain('New York')
+    expect(stage().dataset.view).toBe('chart')
+    expect(screen.getByRole('button', { name: 'Clear region filter: New York' })).toBeTruthy()
     expect(window.location.search).not.toContain('story')
   })
 
@@ -532,15 +542,16 @@ describe('A2: storylines row', () => {
     expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull()
   })
 
-  it('"Doom by region" opens the whole map; storyline teams come through on the map', () => {
+  it('the storylines are Chart mode only: hidden on the map, and going to the map ends one', () => {
     home()
-    fireEvent.click(chip('Doom by region'))
-    expect(stage().dataset.view).toBe('map')
-    expect(shownMarks()).toEqual([])
+    expect(screen.queryByRole('button', { name: 'Doom by region' })).toBeNull()
     fireEvent.click(chip('Most doomed in each league'))
     key('m')
-    const model = makeModel(dataset('scores_real.csv'), '1yr')
-    expect(shownMarks().length).toBe(storyTeams(model, model.teams, 'most-doomed').length)
+    expect(screen.queryByRole('group', { name: 'Storylines' })).toBeNull()
+    expect(shownMarks()).toEqual([])
+    expect(window.location.search).not.toContain('story')
+    key('c')
+    expect(chip('Most doomed in each league').getAttribute('aria-pressed')).toBe('false')
   })
 
   it('a shared ?story= link opens that storyline', () => {

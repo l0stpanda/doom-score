@@ -80,7 +80,6 @@ a { color: inherit; }
   padding: 8px 16px; background: var(--ground); border-bottom: 1px solid var(--rule);
 }
 .wordmark { font-family: var(--display); font-weight: 700; font-size: 28px; text-decoration: none; }
-.outlook-label { font-size: 13px; color: var(--muted-ink); margin-left: auto; }
 
 /* search */
 .search { position: relative; }
@@ -189,7 +188,7 @@ circle.hovered { stroke: var(--ink); stroke-width: 1; }
 .map-legend .grey { width: 14px; height: 10px; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--rule); }
 .tip-marks { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; max-width: 200px; }
 .team-link, .search-list li { gap: 8px; }
-.theme-toggle { white-space: nowrap; }
+.theme-toggle { white-space: nowrap; margin-left: auto; }
 
 /* ---- the arena: header toggle, storylines row, stage, marks, card ---- */
 :root { --header-h: 57px; --row-h: 45px; }
@@ -206,6 +205,7 @@ circle.hovered { stroke: var(--ink); stroke-width: 1; }
 }
 .chip.active { border-color: var(--ink); font-weight: 600; }
 main.home { max-width: none; padding: 0; }
+main.home[data-view='map'] { --row-h: 0px; } /* the storyline row is Chart mode only: the map takes its space */
 .all-teams { max-width: 1200px; margin: 0 auto; padding: 48px 16px 64px; }
 .help-page { padding-top: 32px; max-width: 720px; }
 

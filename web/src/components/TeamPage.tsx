@@ -3,7 +3,7 @@
 // keeps the same sections and splits each into side-by-side columns (each team an <article>; CSS subgrid keeps the
 // sections level across columns). Removing teams down to one, or clicking a team's name, goes back to one team.
 import { useEffect, useState } from 'react'
-import { LEAGUE_NOTES, MARK } from '../config'
+import { LEAGUE_NOTES, MARK, NOT_ENOUGH_DATA } from '../config'
 import { copy } from '../copy'
 import type { Model, Team } from '../model'
 import { useStore } from '../store'
@@ -49,6 +49,7 @@ function TeamColumn({ team, n, onRemove, onFocus }: { team: Team; n: number; onR
   const range = model.range(team)
   const top = reasons(model, team)
   const similar = model.comparablesOf(team).slice(0, 3)
+  const thin = NOT_ENOUGH_DATA.has(team.league) // too new a league for the sections below the record
   return (
     <article className="tp-col" aria-label={team.name}>
       <header className="tp-head">
@@ -86,63 +87,78 @@ function TeamColumn({ team, n, onRemove, onFocus }: { team: Team; n: number; onR
         <p className="tp-stat">{win === null ? copy.noWinRate : copy.winRate(win)}</p>
       </section>
 
-      <section className="tp-sec">
-        {s3 !== null && model.horizon !== '3yr' ? (
+      {thin ? (
+        s !== null && (
           <>
-            <h2>{copy.threeHeading}</h2>
-            <p className="tp-stat">{s3}</p>
-            {range && (
-              <div className="range" aria-label={copy.likelyRange(range[0], range[1])}>
-                <span className="range-bar" style={{ left: `${range[0]}%`, width: `${range[1] - range[0]}%` }} />
-                <span className="range-point" style={{ left: `${s3}%` }} />
-                <span className="caption">{copy.likelyRange(range[0], range[1])}</span>
-              </div>
-            )}
+            {[copy.threeHeading, copy.trackHeading, copy.similarHeading].map((h) => (
+              <section key={h} className="tp-sec">
+                <h2>{h}</h2>
+                <p className="muted">{copy.notEnoughData(team.league)}</p>
+              </section>
+            ))}
           </>
-        ) : (
-          s !== null && (
-            <>
-              <h2>{copy.threeHeading}</h2>
-              <p className="muted">{copy.noThreeSeason}</p>
-            </>
-          )
-        )}
-      </section>
-
-      <section className="tp-sec">
-        {s !== null && (
-          <>
-            <h2>{copy.trackHeading}</h2>
-            <TrackRecord team={team} />
-          </>
-        )}
-      </section>
-
-      <section className="tp-sec">
-        {s !== null && (
-          <>
-            <h2>{copy.similarHeading}</h2>
-            {similar.length === 0 ? (
-              <p className="muted">{copy.noSimilar}</p>
-            ) : (
+        )
+      ) : (
+        <>
+          <section className="tp-sec">
+            {s3 !== null && model.horizon !== '3yr' ? (
               <>
-                <p className="muted">{copy.similarCaption}</p>
-                <ul className="tp-similar">
-                  {similar.map((c) => (
-                    <li key={c.rank}>
-                      <span className="sim-team">{c.team}, {c.season}</span>
-                      <span className="sim-record" aria-label={copy.nextRecordLabel(c.nextWinPct)}>
-                        {c.nextWinPct === null ? '–' : copy.winRate(c.nextWinPct)}
-                      </span>
-                      <strong className="sim-doom" aria-label={copy.nextDoomLabel(c.actual)}>{c.actual ?? '–'}</strong>
-                    </li>
-                  ))}
-                </ul>
+                <h2>{copy.threeHeading}</h2>
+                <p className="tp-stat">{s3}</p>
+                {range && (
+                  <div className="range" aria-label={copy.likelyRange(range[0], range[1])}>
+                    <span className="range-bar" style={{ left: `${range[0]}%`, width: `${range[1] - range[0]}%` }} />
+                    <span className="range-point" style={{ left: `${s3}%` }} />
+                    <span className="caption">{copy.likelyRange(range[0], range[1])}</span>
+                  </div>
+                )}
+              </>
+            ) : (
+              s !== null && (
+                <>
+                  <h2>{copy.threeHeading}</h2>
+                  <p className="muted">{copy.noThreeSeason}</p>
+                </>
+              )
+            )}
+          </section>
+
+          <section className="tp-sec">
+            {s !== null && (
+              <>
+                <h2>{copy.trackHeading}</h2>
+                <TrackRecord team={team} />
               </>
             )}
-          </>
-        )}
-      </section>
+          </section>
+
+          <section className="tp-sec">
+            {s !== null && (
+              <>
+                <h2>{copy.similarHeading}</h2>
+                {similar.length === 0 ? (
+                  <p className="muted">{copy.noSimilar}</p>
+                ) : (
+                  <>
+                    <p className="muted">{copy.similarCaption}</p>
+                    <ul className="tp-similar">
+                      {similar.map((c) => (
+                        <li key={c.rank}>
+                          <span className="sim-team">{c.team}, {c.season}</span>
+                          <span className="sim-record" aria-label={copy.nextRecordLabel(c.nextWinPct)}>
+                            {c.nextWinPct === null ? '–' : copy.winRate(c.nextWinPct)}
+                          </span>
+                          <strong className="sim-doom" aria-label={copy.nextDoomLabel(c.actual)}>{c.actual ?? '–'}</strong>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </>
+            )}
+          </section>
+        </>
+      )}
 
       <section className="tp-sec">
         {LEAGUE_NOTES[team.league] && <p className="note">{LEAGUE_NOTES[team.league]}</p>}

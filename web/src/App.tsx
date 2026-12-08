@@ -43,7 +43,7 @@ function ViewToggle() {
 }
 
 function Header({ home }: { home: boolean }) {
-  const { model, dispatch } = useStore()
+  const { dispatch } = useStore()
   const ref = useRef<HTMLElement>(null)
   // the stage fills the window under the header, whatever height the header wraps to (set before the first paint)
   useLayoutEffect(() => {
@@ -63,17 +63,17 @@ function Header({ home }: { home: boolean }) {
       }} />
       {home && <ViewToggle />}
       {home && <FilterBar />}
-      <span className="outlook-label">{copy.outlook(model.horizon)}</span>
       <ThemeToggle />
       <a href="/help" className="link">{copy.help}</a>
     </header>
   )
 }
 
-/** Under the header: the storyline chips, and the region chip while a region is picked. */
+/** Under the header in Chart mode: the storyline chips, and the region chip while a region is picked. */
 function StorylineRow() {
   const { model, sel, dispatch } = useStore()
   const showHint = useShowHint()
+  if (sel.view === 'map') return null
   return (
     <div className="storylines" role="group" aria-label={copy.storylinesLabel}>
       {STORY_IDS.map((id) => (
@@ -100,10 +100,11 @@ function StorylineRow() {
 }
 
 function Home() {
+  const { sel } = useStore()
   return (
     <>
       <StorylineRow />
-      <main className="home">
+      <main className="home" data-view={sel.view}>
         <Arena />
       </main>
       <Hint />

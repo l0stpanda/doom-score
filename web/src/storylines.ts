@@ -3,7 +3,7 @@
 import type { Model, Team } from './model'
 import type { View } from './store'
 
-export const STORY_IDS = ['fools-gold', 'better-days', 'most-doomed', 'safest', 'by-region'] as const
+export const STORY_IDS = ['fools-gold', 'better-days', 'most-doomed', 'safest'] as const
 export type StoryId = (typeof STORY_IDS)[number]
 export const isStoryId = (s: string | null): s is StoryId => s !== null && (STORY_IDS as readonly string[]).includes(s)
 
@@ -12,7 +12,6 @@ export const STORY_MODE: Record<StoryId, View> = {
   'better-days': 'chart',
   'most-doomed': 'chart',
   safest: 'chart',
-  'by-region': 'map',
 }
 
 /** How many teams the two quadrant storylines highlight. */
@@ -22,7 +21,6 @@ export const QUADRANT_TOP = 8
  * The teams a storyline highlights, among `teams` (the visible ones).
  * Quadrant storylines take the teams deepest into their corner: furthest from the diagonal that separates the two
  * corners, so by standing + score (largest for "winning now, doomed later", smallest for "losing now, better days").
- * "By region" highlights nobody: the map's colour is the story.
  */
 export function storyTeams(model: Model, teams: Team[], id: StoryId): Team[] {
   const placed = teams
@@ -54,7 +52,5 @@ export function storyTeams(model: Model, teams: Team[], id: StoryId): Team[] {
       }
       return out
     }
-    case 'by-region':
-      return []
   }
 }

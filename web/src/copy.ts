@@ -1,12 +1,10 @@
 // All user-facing text. Never: "probability"/"chance" for the score, cross-league ranks, decimals on scores,
 // z / SD / percentile outside How it works.
-import type { Horizon } from './config'
 
 export const copy = {
   wordmark: 'Doom Viz',
   explainer:
     'The doom score compares a team only with the rest of its league: 50 is league average, higher is more doomed.',
-  outlook: (h: Horizon) => (h === '1yr' ? 'Next-season outlook' : 'Three-season outlook'),
   xAxis: 'Last season’s record vs league',
   yAxis: 'Doom outlook',
   stripTick: 'League average',
@@ -25,7 +23,7 @@ export const copy = {
   searchPlaceholder: 'Find a team',
   searchLabel: 'Search teams',
   clear: 'Clear',
-  leagueState: { full: '', current: ' · current season', none: ' · not scored yet' },
+  leagueState: { full: '', current: '', none: ' · not scored yet' },
   lastSeason: (winPct: number) => `Last season ${winPct.toFixed(3).replace(/^0/, '')}`,
   fullPage: 'Full page',
   prev: 'Previous team',
@@ -60,7 +58,6 @@ export const copy = {
     'better-days': { chip: 'Losing now, better days ahead', caption: 'Poor records now, yet their outlook beats most of their league.' },
     'most-doomed': { chip: 'Most doomed in each league', caption: 'The single most doomed team in every scored league.' },
     safest: { chip: 'Safest in each league', caption: 'The brightest outlook in every scored league.' },
-    'by-region': { chip: 'Doom by region', caption: 'Colour shows the outlook of nearby teams. Click a region to zoom.' },
   } as Record<string, { chip: string; caption: string }>,
   clearStory: 'Clear',
   hints: {
@@ -101,6 +98,7 @@ export const copy = {
   nextRecordLabel: (winPct: number | null) => (winPct === null ? 'Next season record not known' : `Next season win rate ${winPct.toFixed(3).replace(/^0/, '')}`),
   nextDoomLabel: (score: number | null) => (score === null ? 'Next season doom not known' : `Next season doom ${score}`),
   noSimilar: 'No similar past teams found yet.',
+  notEnoughData: (league: string) => `There’s not enough data for this yet: the ${league} is only a few seasons old.`,
   threeHeading: 'Three seasons out',
   likelyRange: (lo: number, hi: number) => `Likely between ${lo} and ${hi}`,
   lastSeasonHeading: 'Last season',

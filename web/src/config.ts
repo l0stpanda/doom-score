@@ -46,6 +46,9 @@ export const QUADRANTS: Record<QuadrantKey, string> = {
   contender: 'Dynasty', // standing >= 50, score < 50
 }
 
+/** Leagues too new for the three-season outlook, the track record and similar past teams: the team page says so. */
+export const NOT_ENOUGH_DATA = new Set(['PWHL'])
+
 // per-league notes: data, not logic (shown once in the team panel)
 export const LEAGUE_NOTES: Record<string, string> = {
   PWHL: 'This league’s model learned from only 12 past team-seasons.',
