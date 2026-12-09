@@ -83,8 +83,9 @@ function TeamColumn({ team, n, onRemove, onFocus }: { team: Team; n: number; onR
       </section>
 
       <section className="tp-sec">
-        <h2>{copy.lastSeasonHeading}</h2>
-        <p className="tp-stat">{win === null ? copy.noWinRate : copy.winRate(win)}</p>
+        <h2>{copy.recentSeasonHeading}</h2>
+        <p className="tp-stat">{win === null ? copy.noWinRate : `${win.toFixed(3).replace(/^0/, '')} ${model.recordMetric(team)}`}</p>
+        <p className="muted">{model.recordContext(team)}</p>
       </section>
 
       {thin ? (

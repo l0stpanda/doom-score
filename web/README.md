@@ -35,6 +35,18 @@ into the all-leagues file. A change to the WNBA/PWHL model reaches the site only
 
 ## Code map (`src/`)
 
+### Missing WNBA/PWHL map locations
+
+`data/team_locations.csv` supplies only geographic metadata for the 15 WNBA and 12 PWHL teams already in the scores file. The team names/IDs are preserved from the model exports. Coordinates and region assignments reuse the established city/metro points in `ADAM-DATA/map/data_src/region_anchors.csv`; these are representative city points, **not verified arena entrances or exact home-venue coordinates**. Team-market references are the [WNBA directory](https://www.wnba.com/teams) and [PWHL league guide](https://www.thepwhl.com/en/beginners-guide). `anchor_place` and `coordinate_basis` document each mapping in the supplemental CSV.
+
+`scripts/team-locations.mjs` adds missing entries to the served `teams_current.csv` at build time. Existing upstream registry rows take precedence; duplicate IDs, unknown scored teams, invalid coordinates or region IDs fail validation. Adam/Ben/Leo source CSVs and model outputs are not edited. This does not change the palette, heat calculation, legend, labels or model; the existing heat naturally includes the newly located teams. To update a future venue/market, edit only the supplemental location row or provide an upstream registry entry.
+
+### Most recent observed season (December 8 update)
+
+Build-time `scripts/recent-records.mjs` adds display-only `recent_*` fields to the served current scores CSV. NBA/NFL use `raw_current_standing_lpct`, `current_standing_lpct`, `season` and `snapshot_cutoff` from the matching team-season in `LEO-DATA/doom_nba_nfl_csv/LEO-DATA/website_concepts.csv` (currently through December 3). NHL uses actual wins divided by games from `ADAM-DATA/data/nhl_live_standings.csv` (currently December 8), with chart percentiles recalculated from that same win rate. NHL points percentage is preserved in its source exports but is not relabeled as win rate. All leagues display win rate. PWHL data/model are unchanged; PWHL, WNBA and MLB use the latest completed season, and expansion estimates are not labeled as observed records.
+
+`recent_win_pct` and `recent_standing_pct` supply both the displayed rate and chart position/quadrants. `recent_record_season`, `recent_record_as_of`, `recent_record_kind` and `recent_record_metric` explain the timing and metric on team pages, cards and tooltips. Original `last_season_win_pct`, `standing_pct`, model scores, drivers and historical records remain untouched. This uses saved snapshots; it does not fetch newer live games or refit models. The NBA/NFL sync fails on a missing/mismatched snapshot rather than silently calling an older record current.
+
 | File | What |
 |---|---|
 | `data.ts` | loads and parses the files above |

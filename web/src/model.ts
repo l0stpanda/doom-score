@@ -107,7 +107,7 @@ export function makeModel(ds: Dataset, horizon: Horizon) {
   }
 
   const score = (t: Team): number | null => asNum(t.row?.[`doom_score_${horizon}`])
-  const standing = (t: Team): number | null => asNum(t.row?.standing_pct)
+  const standing = (t: Team): number | null => asNum(t.row?.recent_standing_pct) ?? asNum(t.row?.standing_pct)
   const pillarValues = (t: Team, prefix: string): [Pillar, number | null][] =>
     PILLARS.map((p) => [p, asNum(t.row?.[`${prefix}${p}`])])
   const drives = (t: Team) => pillarValues(t, `drive_${horizon}_`)
@@ -118,7 +118,16 @@ export function makeModel(ds: Dataset, horizon: Horizon) {
     return lo !== null && hi !== null ? [lo, hi] : null
   }
   const score3yr = (t: Team): number | null => asNum(t.row?.doom_score_3yr)
-  const winPct = (t: Team): number | null => asNum(t.row?.last_season_win_pct)
+  const winPct = (t: Team): number | null => t.row?.recent_record_kind != null
+    ? asNum(t.row.recent_win_pct) : asNum(t.row?.last_season_win_pct)
+  const recordMetric = (_t: Team) => 'win rate'
+  const recordContext = (t: Team): string => {
+    const kind = asStr(t.row?.recent_record_kind) ?? (t.row?.record_as_of ? 'current' : t.expansion ? 'estimated' : 'completed')
+    const season = asStr(t.row?.recent_record_season)
+    const date = asStr(t.row?.recent_record_as_of) ?? asStr(t.row?.record_as_of)
+    const label = kind === 'current' ? 'Season so far' : kind === 'estimated' ? 'Estimated record; no observed season yet' : kind === 'unavailable' ? 'No observed record available' : 'Latest completed season'
+    return [season, label, date ? `Through ${date}` : null].filter(Boolean).join(' · ')
+  }
 
   const historyOf = (t: Team): HistoryPoint[] => {
     const cols = HISTORY_COLUMNS[horizon]
@@ -211,6 +220,8 @@ export function makeModel(ds: Dataset, horizon: Horizon) {
     stands,
     range,
     winPct,
+    recordMetric,
+    recordContext,
     historyOf,
     comparablesOf,
     state,

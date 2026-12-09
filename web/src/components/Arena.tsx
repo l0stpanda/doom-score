@@ -225,12 +225,13 @@ export function Arena() {
           <dl>
             <dt>{copy.tip.doom}</dt>
             <dd style={hs === null ? undefined : { color: `var(--band-${model.band(hs).key}-ink)` }}>{hs ?? copy.tip.none}</dd>
-            <dt>{copy.tip.win}</dt>
+            <dt>{model.recordMetric(hovered) === 'points percentage' ? 'Points %' : copy.tip.win}</dt>
             <dd>
               {hw === null ? copy.tip.none : copy.tip.pct(hw)}
               {hw !== null && hovered.expansion && <span className="muted"> {copy.tip.est}</span>}
             </dd>
           </dl>
+          <p className="muted">{model.recordContext(hovered)}</p>
         </div>
       )}
       <Dock teams={visible} open={sel.selected !== null} />

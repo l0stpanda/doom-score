@@ -8,6 +8,8 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { csvFormat, csvParse } from 'd3-dsv'
 import { addNextWinPct } from './comp-records.mjs'
+import { addRecentRecords } from './recent-records.mjs'
+import { addTeamLocations } from './team-locations.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repoRoot = resolve(here, '../..')
@@ -48,6 +50,27 @@ for (const [f, extra] of files) {
   const { text, n } = appendCsv(f, extra)
   writeFileSync(out, text)
   console.log(`synced ${f} + ${n} rows from ${extra.split('/').pop()}`)
+}
+
+// Append only missing geographic metadata. Upstream registry/model files stay untouched.
+{
+  const registry = resolve(outDir, 'teams_current.csv')
+  writeFileSync(registry, addTeamLocations(
+    readFileSync(registry, 'utf8'),
+    readFileSync(resolve(here, '../data/team_locations.csv'), 'utf8'),
+    readFileSync(resolve(outDir, 'doom_scores_all_leagues.csv'), 'utf8'),
+  ))
+}
+
+// The most recent observed record belongs to the display layer, not the model's
+// previous-season inputs. Keep original export fields intact for reproducibility.
+{
+  const scores = resolve(outDir, 'doom_scores_all_leagues.csv')
+  writeFileSync(scores, addRecentRecords(
+    readFileSync(scores, 'utf8'),
+    readFileSync(resolve(repoRoot, 'LEO-DATA/doom_nba_nfl_csv/LEO-DATA/website_concepts.csv'), 'utf8'),
+    readFileSync(resolve(repoRoot, 'ADAM-DATA/data/nhl_live_standings.csv'), 'utf8'),
+  ))
 }
 
 // each comparable's record the season after (scripts/comp-records.mjs)

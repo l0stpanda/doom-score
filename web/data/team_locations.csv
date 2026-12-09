@@ -1,0 +1,28 @@
+league,team_id,team_name,city,region_id,lat,lon,monogram,anchor_place,coordinate_basis,reference_url
+PWHL,PWHL-BOS,Boston Fleet,Boston,new-england,42.360,-71.059,BOS,Boston,city/metro anchor; not a verified home arena,https://www.thepwhl.com/en/beginners-guide
+PWHL,PWHL-DET,Detroit Clutch,Detroit,great-lakes,42.331,-83.046,DET,Detroit,city/metro anchor; not a verified home arena,https://www.thepwhl.com/en/beginners-guide
+PWHL,PWHL-HAM,Hamilton Havoc,Hamilton,golden-horseshoe,43.256,-79.869,HAM,Hamilton,city/metro anchor; not a verified home arena,https://www.thepwhl.com/en/beginners-guide
+PWHL,PWHL-MIN,Minnesota Frost,St. Paul,upper-midwest,44.954,-93.090,MIN,St. Paul,city/metro anchor; not a verified home arena,https://www.thepwhl.com/en/beginners-guide
+PWHL,PWHL-MTL,Montréal Victoire,Montréal,ottawa-montreal,45.502,-73.567,MTL,Montréal,city/metro anchor; not a verified home arena,https://www.thepwhl.com/en/beginners-guide
+PWHL,PWHL-NY,New York Sirens,New York,new-york,40.713,-74.006,NY,New York City,city/metro anchor; not a verified home arena,https://www.thepwhl.com/en/beginners-guide
+PWHL,PWHL-OTT,Ottawa Charge,Ottawa,ottawa-montreal,45.421,-75.697,OTT,Ottawa,city/metro anchor; not a verified home arena,https://www.thepwhl.com/en/beginners-guide
+PWHL,PWHL-SEA,Seattle Torrent,Seattle,cascadia,47.606,-122.332,SEA,Seattle,city/metro anchor; not a verified home arena,https://www.thepwhl.com/en/beginners-guide
+PWHL,PWHL-SJ,San Jose Sea Lions,San Jose,norcal,37.338,-121.886,SJ,San Jose,city/metro anchor; not a verified home arena,https://www.thepwhl.com/en/beginners-guide
+PWHL,PWHL-TOR,Toronto Sceptres,Toronto,golden-horseshoe,43.653,-79.383,TOR,Toronto,city/metro anchor; not a verified home arena,https://www.thepwhl.com/en/beginners-guide
+PWHL,PWHL-VAN,Vancouver Goldeneyes,Vancouver,cascadia,49.283,-123.121,VAN,Vancouver,city/metro anchor; not a verified home arena,https://www.thepwhl.com/en/beginners-guide
+PWHL,PWHL-VGS,Vegas Vanguards,Las Vegas,desert-sw,36.170,-115.140,VGS,Las Vegas,city/metro anchor; not a verified home arena,https://www.thepwhl.com/en/beginners-guide
+WNBA,WNBA-ATL,Atlanta Dream,Atlanta,southeast,33.749,-84.388,ATL,Atlanta,city/metro anchor; not a verified home arena,https://www.wnba.com/teams
+WNBA,WNBA-CHI,Chicago Sky,Chicago,chicagoland,41.878,-87.630,CHI,Chicago,city/metro anchor; not a verified home arena,https://www.wnba.com/teams
+WNBA,WNBA-CON,Connecticut Sun,Uncasville,new-england,41.434,-72.110,CON,Uncasville CT,city/metro anchor; not a verified home arena,https://www.wnba.com/teams
+WNBA,WNBA-DAL,Dallas Wings,Dallas–Fort Worth,ntx-ok,32.777,-96.797,DAL,Dallas,city/metro anchor; not a verified home arena,https://www.wnba.com/teams
+WNBA,WNBA-GSV,Golden State Valkyries,Bay Area,norcal,37.775,-122.419,GSV,San Francisco,city/metro anchor; not a verified home arena,https://www.wnba.com/teams
+WNBA,WNBA-IND,Indiana Fever,Indianapolis,chicagoland,39.768,-86.158,IND,Indianapolis,city/metro anchor; not a verified home arena,https://www.wnba.com/teams
+WNBA,WNBA-LAS,Los Angeles Sparks,Los Angeles,socal,34.052,-118.244,LAS,Los Angeles,city/metro anchor; not a verified home arena,https://www.wnba.com/teams
+WNBA,WNBA-LVA,Las Vegas Aces,Las Vegas,desert-sw,36.170,-115.140,LVA,Las Vegas,city/metro anchor; not a verified home arena,https://www.wnba.com/teams
+WNBA,WNBA-MIN,Minnesota Lynx,Minneapolis,upper-midwest,44.978,-93.265,MIN,Minneapolis,city/metro anchor; not a verified home arena,https://www.wnba.com/teams
+WNBA,WNBA-NYL,New York Liberty,New York,new-york,40.713,-74.006,NYL,New York City,city/metro anchor; not a verified home arena,https://www.wnba.com/teams
+WNBA,WNBA-PHO,Phoenix Mercury,Phoenix,desert-sw,33.448,-112.074,PHO,Phoenix,city/metro anchor; not a verified home arena,https://www.wnba.com/teams
+WNBA,WNBA-POR,Portland Fire,Portland,cascadia,45.515,-122.679,POR,Portland OR,city/metro anchor; not a verified home arena,https://www.wnba.com/teams
+WNBA,WNBA-SEA,Seattle Storm,Seattle,cascadia,47.606,-122.332,SEA,Seattle,city/metro anchor; not a verified home arena,https://www.wnba.com/teams
+WNBA,WNBA-TOR,Toronto Tempo,Toronto,golden-horseshoe,43.653,-79.383,TOR,Toronto,city/metro anchor; not a verified home arena,https://www.wnba.com/teams
+WNBA,WNBA-WAS,Washington Mystics,Washington DC,dmv,38.907,-77.037,WAS,Washington DC,city/metro anchor; not a verified home arena,https://www.wnba.com/teams

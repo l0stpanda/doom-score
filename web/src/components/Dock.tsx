@@ -18,14 +18,15 @@ export const DOCK_H = 168
 const reduceDelay = () => (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : ZOOM_MS + 20)
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)
 
-/** "Kansas City Royals · MLB · Last season .426" */
+/** Most recent available observed season, with snapshot timing. */
 function Meta({ team }: { team: Team }) {
   const { model } = useStore()
   const win = model.winPct(team)
   return (
     <p className="muted">
       {team.league}
-      {win !== null && ` · ${copy.lastSeason(win)}`}
+      {win !== null && ` · ${win.toFixed(3).replace(/^0/, '')} ${model.recordMetric(team)}`}
+      <br />{model.recordContext(team)}
     </p>
   )
 }
