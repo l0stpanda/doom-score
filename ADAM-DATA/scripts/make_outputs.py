@@ -125,27 +125,91 @@ def stand_pillars(P, D, prof):
 
 
 DERIVED = ["doom_score", "score_lo80", "score_hi80", "actual_score", "doom_1yr_pred", "doom_score_1yr",
-           "actual_doom_1yr", "actual_score_1yr"]
+           "actual_doom_1yr", "actual_score_1yr", "doom_pred_now", "doom_lo80_now", "doom_hi80_now"]
+INSEASON_FEATURE = "win_pct_percentile"   # the season-so-far term joins Record through "Current standing" (D118)
+# D119: how far the update goes from the June forecast (0) toward the fitted best-accuracy blend (1). 0.4 keeps the NHL's
+# score-vs-record spread level with the other leagues (correlation about -0.85) for most of the accuracy gain.
+INSEASON_STRENGTH = 0.4
+
+
+def inseason(P):
+    """D118: the season in progress updates the current NHL forecast. Each forecast becomes a x June forecast + b x
+    season-so-far doom (100 - points % percentile) + c, with a, b, c fitted on the backtest rows (out-of-sample June
+    forecasts) against what happened, using every past season's standings at the same share of the season
+    (data/nhl_inseason_history.csv; scripts/fetch_nhl_live_standings.py). Returns None when there is nothing to apply."""
+    live, hist = (os.path.join(ROOT, "data", f) for f in ("nhl_live_standings.csv", "nhl_inseason_history.csv"))
+    if not (os.path.exists(live) and os.path.exists(hist)):
+        return None
+    L, H = pd.read_csv(live), pd.read_csv(hist)
+    t = int(P.loc[P.league == "NHL", "season_start_year"].max())
+    if str(L.season_id.iloc[0])[:4] != str(t + 1):
+        print(f"nhl_live_standings.csv is for {L.season_id.iloc[0]}, not the season after {t}: no in-season update")
+        return None
+    S = pd.concat([H[["season_start_year", "franchise_id", "points_pct"]],
+                   L.assign(season_start_year=t)[["season_start_year", "franchise_id", "points_pct"]]])
+    S["dec_doom"] = 100 - S.groupby("season_start_year").points_pct.transform(lpct)
+    x = P[KEY].merge(S.assign(league="NHL")[KEY + ["dec_doom"]], on=KEY, how="left").dec_doom.to_numpy()
+    cur = ((P.league == "NHL") & (P.season_start_year == t)).to_numpy()
+    assert not np.isnan(x[cur]).any(), "a current NHL team has no in-season standing"
+    fit = (P.pred_type == "backtest").to_numpy() & ~np.isnan(x)
+
+    def weights(pred, target):
+        m = fit & target.notna().to_numpy()
+        return np.linalg.lstsq(np.c_[pred[m], x[m], np.ones(m.sum())], target[m], rcond=None)[0]
+
+    def partial(w):  # lambda of the way from (1 x June + 0) to the fitted (a, b, c)
+        lam = INSEASON_STRENGTH
+        return np.array([1 + lam * (w[0] - 1), lam * w[1], lam * w[2]])
+
+    w1 = partial(weights(100 - P.raw_proj_pct_t1, 100 - P.actual_pct_t1))
+    w3 = partial(weights(P.doom_pred, P.actual_doom))
+    print(f"[in-season NHL {t + 1}-{str(t + 2)[2:]}, as of {L.as_of.iloc[0]}] next season: {w1[0]:.3f} x June + "
+          f"{w1[1]:.3f} x so far; 3 seasons: {w3[0]:.3f} x June + {w3[1]:.3f} x so far")
+    return cur, x, w1, w3
+
+
+def blend(P, D, pred, now, x, w, cur):
+    """`now` = `pred` updated on the `cur` rows; their driver contributions scaled by a and the season-so-far term
+    added as Current standing, so the pillars still add up to z."""
+    P[now] = np.where(cur, w[0] * P[pred] + w[1] * x + w[2], P[pred])
+    keys = P.loc[cur, KEY].reset_index(drop=True)
+    D = D.merge(keys.assign(_cur=True), on=KEY, how="left")
+    hit = D.pop("_cur").eq(True)
+    D.loc[hit, "contribution"] *= w[0]
+    add = keys.assign(feature=INSEASON_FEATURE, contribution=w[1] * x[cur])
+    return pd.concat([D, add], ignore_index=True)
 
 
 def standardize(P, D, D1, prof):
     P = P.drop(columns=[c for c in P.columns if c in DERIVED or c in PILLARS
                         or c.startswith(("drive_", "stand_"))]).copy()
-    z, sd = season_z(P, "doom_pred")
-    mu = P.doom_pred - z * sd
-    P["doom_score"] = to_score(z)
-    P["score_lo80"] = np.where(P.doom_lo80.notna(), to_score((P.doom_lo80 - mu) / sd), np.nan)
-    P["score_hi80"] = np.where(P.doom_hi80.notna(), to_score((P.doom_hi80 - mu) / sd), np.nan)
-    za, _ = season_z(P, "actual_doom")
-    P["actual_score"] = np.where(P.actual_doom.notna(), to_score(za), np.nan)
     # 1-season option: the next-season model (doom = 100 - projected percentile next season)
     P["doom_1yr_pred"] = 100 - P.raw_proj_pct_t1
+    # forecasts as published: the June forecast, updated with the season so far where there is one (D118). The
+    # 80% range keeps its June width (conservative: the updated forecast errs less) and moves with the forecast.
+    for c in ["doom_pred", "doom_lo80", "doom_hi80"]:
+        P[c + "_now"] = P[c]
+    D_june = D
+    up = inseason(P)
+    if up:
+        cur, x, w1, w3 = up
+        D = blend(P, D, "doom_pred", "doom_pred_now", x, w3, cur)
+        shift = P.doom_pred_now - P.doom_pred
+        P["doom_lo80_now"], P["doom_hi80_now"] = P.doom_lo80 + shift, P.doom_hi80 + shift
+        D1 = blend(P, D1, "doom_1yr_pred", "doom_1yr_pred", x, w1, cur)
+    z, sd = season_z(P, "doom_pred_now")
+    mu = P.doom_pred_now - z * sd
+    P["doom_score"] = to_score(z)
+    P["score_lo80"] = np.where(P.doom_lo80_now.notna(), to_score((P.doom_lo80_now - mu) / sd), np.nan)
+    P["score_hi80"] = np.where(P.doom_hi80_now.notna(), to_score((P.doom_hi80_now - mu) / sd), np.nan)
+    za, _ = season_z(P, "actual_doom")
+    P["actual_score"] = np.where(P.actual_doom.notna(), to_score(za), np.nan)
     P["doom_score_1yr"] = to_score(season_z(P, "doom_1yr_pred")[0])
     P["actual_doom_1yr"] = 100 - P.actual_pct_t1
     P["actual_score_1yr"] = np.where(P.actual_doom_1yr.notna(), to_score(season_z(P, "actual_doom_1yr")[0]), np.nan)
-    P = drive_pillars(P, D, "doom_pred", "drive_")
+    P = drive_pillars(P, D, "doom_pred_now", "drive_")
     P = drive_pillars(P, D1, "doom_1yr_pred", "drive_1yr_")
-    P, W = stand_pillars(P, D, prof)
+    P, W = stand_pillars(P, D_june, prof)   # where the team stands: unchanged by the update
     return P, W
 
 
@@ -177,7 +241,7 @@ def ben_format(P):
         out["drive_3yr_" + p] = P["drive_" + p].round(3)
     for p in PILLARS:
         out["drive_1yr_" + p] = P["drive_1yr_" + p].round(3)
-    out["doom_forecast_3yr"] = P.doom_pred.round(1)
+    out["doom_forecast_3yr"] = P.doom_pred_now.round(1)
     out["actual_score"], out["actual_score_1yr"] = P.actual_score.astype("Int64"), P.actual_score_1yr.astype("Int64")
     return out.sort_values(["league", "season_start_year", "doom_score"], ascending=[True, True, False])
 

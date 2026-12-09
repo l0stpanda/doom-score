@@ -71,6 +71,15 @@ and most Marlins seasons; those get the median with **no** flag (Amendment 1: th
   errors); `p_doom75`, the chance doom ends >= 75 (L1 logistic), shown as Low < 10%, Moderate 10-30%, High 30-50%,
   Very high >= 50%; a projected path of next three standings (one model per horizon); the next-season forecast
   (horizon 1 model); **drivers** = coefficient x standardized value, exact for a linear model.
+- **In-season update, NHL only** (D118, `scripts/make_outputs.py: inseason`): once a season is under way, the current
+  forecasts become `a x June forecast + b x (100 - points % percentile so far) + c`. a, b, c are fitted on the
+  backtest rows against what happened, with every past season's standings at the same share of the season
+  (`data/nhl_inseason_history.csv`; `scripts/fetch_nhl_live_standings.py` refreshes both files). Walk-forward at about
+  30 games: next season 0.78 vs 0.55 for the June forecast (9 of 9 seasons better), 3 seasons 0.74 vs 0.66 (5 of
+  5). The update is applied at 0.4 strength (D119, `INSEASON_STRENGTH`): the published weights at Dec 2026 are next season
+  0.80 x June + 0.25 x so far (accuracy 0.74), 3 seasons 0.91 x June + 0.13 x so far. The
+  so-far term is added to Record through Current standing and the other drivers scale by a, so pillars still sum
+  to z. The June forecast stays in `doom_pred`; the published one is `doom_pred_now`.
 - **Standardization and pillars** (`scripts/make_outputs.py`): the 1-100 doom score above, and two pillar views in SD
   units, + = more doomed:
   - `drive_<pillar>`: the pillar's summed driver contributions, centred within league-season and divided by the
@@ -112,6 +121,9 @@ Diagnostic files: `reports/results_summary.csv`, `reports/concept_eval_*.csv`, `
 
 - **Wide uncertainty:** typical error 16-19 doom points. A few points of difference is noise.
 - **Few independent test seasons** (16 MLB, 10 NHL), and neighbouring seasons share future seasons.
+- **In-season NHL scores are partly known already:** the next-season target includes the ~30 games behind the
+  update, so part of its gain is mechanical. At full strength the score tracked the standings almost exactly
+  (correlation -0.97), hence the 0.4 strength (D119: -0.85, as the other leagues).
 - **The score is relative:** it ranks teams within their league. A 50 is not "safe".
 - **MLB barely beats standing alone**; the gain is the spread (fewer teams locked to the diagonal), not accuracy.
 - **NHL has no payroll**; Contracts is not measured in either league.

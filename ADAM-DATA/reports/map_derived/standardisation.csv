@@ -1,5 +1,5 @@
 league,values,n,mean,sd,mean_within_season_sd,min,max
 MLB,raw doom_pred,570,50.047,30.508,30.503,2.000,99.000
 MLB,z (within league-season),570,0.000,1.000,1.000,-1.629,1.641
-NHL,raw doom_pred,404,49.752,30.116,30.101,1.000,99.000
+NHL,raw doom_pred,404,49.775,30.108,30.093,1.000,99.000
 NHL,z (within league-season),404,-0.000,1.000,1.000,-1.631,1.687
