@@ -747,14 +747,19 @@ describe('team panel (click) and team page (compare)', () => {
     expect(screen.getByRole('group', { name: 'Add a team' })).toBeTruthy()
   })
 
-  it('suggests the nearest score in the league, the other end of it, and a team from the same region', () => {
+  it('suggests only the nearest score and the other end of the same league, without nearby rivals', () => {
     const model = makeModel(dataset('scores_real.csv'), '1yr')
     const kc = model.byId.get('MLB-kansas-city-royals')!
     const sug = suggestions(model, kc, [kc.id])
-    expect(sug.map((x) => x.kind)).toEqual(['closest', 'otherEnd', 'rival'])
-    expect(sug[0].team.league).toBe('MLB')
+    expect(sug.map((x) => x.kind)).toEqual(['closest', 'otherEnd'])
+    expect(sug.every((x) => x.team.league === kc.league && x.team.id !== kc.id)).toBe(true)
     expect(model.score(sug[1].team)).toBe(Math.min(...model.teams.filter((t) => t.league === 'MLB' && model.score(t) !== null).map((t) => model.score(t)!)))
-    expect(sug[2].team.regionId).toBe(kc.regionId)
-    expect(new Set(sug.map((x) => x.team.id)).size).toBe(3)
+    expect(new Set(sug.map((x) => x.team.id)).size).toBe(2)
+    render(<App dataset={dataset('scores_real.csv')} path="/team/MLB-kansas-city-royals" />)
+    fireEvent.click(screen.getByRole('button', { name: '＋ Compare with another team' }))
+    const picker = within(screen.getByRole('group', { name: 'Add a team' }))
+    expect(picker.getByRole('button', { name: /Closest in their league/ })).toBeTruthy()
+    expect(picker.getByRole('button', { name: /Other end of their league/ })).toBeTruthy()
+    expect(picker.queryByRole('button', { name: /Nearby rival/i })).toBeNull()
   })
 })

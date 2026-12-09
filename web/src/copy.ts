@@ -106,7 +106,7 @@ export const copy = {
   compareWith: '＋ Compare with another team',
   compareSearch: 'Add a team',
   suggested: 'Suggested',
-  suggestion: { closest: 'Closest in their league', otherEnd: 'Other end of their league', rival: 'Nearby rival' } as Record<string, string>,
+  suggestion: { closest: 'Closest in their league', otherEnd: 'Other end of their league' } as Record<string, string>,
   removeTeam: (team: string) => `Remove ${team} from the comparison`,
   focusTeam: (team: string) => `Show only ${team}`,
   backToMap: '← Back to the map',

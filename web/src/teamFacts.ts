@@ -27,13 +27,13 @@ export function trackRecord(history: HistoryPoint[]): { checked: HistoryPoint[];
 export const MAX_COMPARE = 3
 
 export interface Suggestion {
-  kind: 'closest' | 'otherEnd' | 'rival'
+  kind: 'closest' | 'otherEnd'
   team: Team
 }
 
 /**
- * Up to three teams to compare with: the nearest score in the same league, the other end of that league, and the
- * nearest score among teams from the same region (any league). Teams already shown are skipped.
+ * Up to two teams to compare with: the nearest score in the same league and the other end of that league.
+ * Teams already shown are skipped. Geographic proximity is not used as a proxy for rivalry.
  */
 export function suggestions(model: Model, team: Team, shown: string[]): Suggestion[] {
   const s = model.score(team)
@@ -48,6 +48,5 @@ export function suggestions(model: Model, team: Team, shown: string[]): Suggesti
   const league = pool.filter((t) => t.league === team.league)
   add('closest', near(league))
   add('otherEnd', [...league].sort((a, b) => (s >= 50 ? model.score(a)! - model.score(b)! : model.score(b)! - model.score(a)!) || a.name.localeCompare(b.name))[0])
-  if (team.regionId) add('rival', near(pool.filter((t) => t.regionId === team.regionId && !out.some((o) => o.team.id === t.id))))
   return out
 }
