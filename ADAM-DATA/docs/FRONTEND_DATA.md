@@ -18,6 +18,7 @@ One row per team for the current season in MLB, NHL, WNBA and PWHL (89 rows). NB
 | `expansion` | bool (`True`/`False`) | New team with no record; its record is an estimate |
 | `last_season_win_pct` | 0-1 | Win % in the season just finished (NHL: points %). Blank for expansion teams |
 | `standing_pct` | 0-100 | That record as a percentile within its league (0 = worst, 100 = best). **The x-axis whenever leagues share a chart.** Expansion teams: placed by the record Ben's model assumed for them (tag them "Estimated record") |
+| `record_as_of` | date | Set when `last_season_win_pct` and `standing_pct` are the **season in progress** (NHL, D117): games through this date. Blank = the last completed season. Say "this season so far", not "last season" |
 | `doom_score_1yr` | integer 1-100 | Doom score, next-season outlook. **All four leagues** |
 | `doom_score_3yr` | integer 1-100 | Doom score, 3-season outlook. MLB and NHL only |
 | `score_3yr_lo80`, `score_3yr_hi80` | integer 1-100 | 80% range of the 3-season score. MLB and NHL only |

@@ -187,6 +187,31 @@ def lpct(s):
     return (r - 1) / (s.notna().sum() - 1) * 100
 
 
+def live_nhl_record(mine):
+    """D117: the current NHL rows' record (x-axis) = the season in progress, from data/nhl_live_standings.csv
+    (scripts/fetch_nhl_live_standings.py). The doom score and pillars are untouched. Applied only when the standings
+    are for the season the rows forecast; `record_as_of` marks the rows whose record is a season in progress."""
+    path = os.path.join(ROOT, "data", "nhl_live_standings.csv")
+    if not os.path.exists(path):
+        return mine
+    L = pd.read_csv(path)
+    sid = str(L.season_id.iloc[0])
+    nhl = mine.league == "NHL"
+    want = mine.loc[nhl, "season"].iloc[0]  # e.g. 2026-27
+    if f"{sid[:4]}-{sid[6:]}" != want:
+        print(f"nhl_live_standings.csv is for {sid}, not {want}: keeping last season's record")
+        return mine
+    by = L.set_index("NHL-" + L.franchise_id)
+    ids = mine.loc[nhl, "team_id"]
+    missing = sorted(set(ids) - set(by.index))
+    assert not missing, f"no live standings for {missing}"
+    pts = ids.map(by.points_pct)
+    mine.loc[nhl, "last_season_win_pct"] = pts.round(3)
+    mine.loc[nhl, "standing_pct"] = lpct(pts).round(1)
+    mine.loc[nhl, "record_as_of"] = L.as_of.iloc[0]
+    return mine
+
+
 def all_leagues(P):
     """Current season, all four leagues, one schema (docs/FRONTEND_DATA.md). Horizons kept apart on purpose."""
     cur = P[P.season_start_year == P.groupby("league").season_start_year.transform("max")]
@@ -197,6 +222,8 @@ def all_leagues(P):
         "standing_pct": cur.win_pct_percentile.round(1),
         "doom_score_3yr": cur.doom_score, "score_3yr_lo80": cur.score_lo80, "score_3yr_hi80": cur.score_hi80,
         "doom_score_1yr": cur.doom_score_1yr})
+    mine["record_as_of"] = pd.NA
+    mine = live_nhl_record(mine)
     for p in PILLARS:
         mine["stand_" + p] = cur["stand_" + p].round(2)
     for p in PILLARS:
