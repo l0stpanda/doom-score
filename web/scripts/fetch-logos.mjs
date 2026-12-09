@@ -13,6 +13,12 @@ const src = resolve(here, '../../ADAM-DATA/map/data_src/team_logos.csv')
 const out = resolve(here, '../public/logos')
 mkdirSync(out, { recursive: true })
 
+// The NFL's rotating TB endpoint can serve the Bucco Bruce throwback mark.
+// Keep the standard pirate-flag asset for this site's current-team display.
+const logoOverrides = {
+  'NFL-tampa-bay-buccaneers': 'https://a.espncdn.com/i/teamlogos/nfl/500/tb.png',
+}
+
 /** PNG: width >= 128 and an alpha channel (colour type 4/6, or a tRNS chunk). */
 function pngOk(b) {
   if (b.length < 33 || b.readUInt32BE(0) !== 0x89504e47) return 'not a PNG'
@@ -28,11 +34,12 @@ const fails = []
 let got = 0
 for (const r of rows) {
   const id = `${r.league}-${r.franchise_id}`
-  const ext = r.logo_url.toLowerCase().endsWith('.png') ? 'png' : 'svg'
+  const logoUrl = logoOverrides[id] ?? r.logo_url
+  const ext = logoUrl.toLowerCase().endsWith('.png') ? 'png' : 'svg'
   const file = resolve(out, `${id}.${ext}`)
   if (existsSync(file) && statSync(file).size > 0) continue
   try {
-    const res = await fetch(r.logo_url, { headers: { 'User-Agent': 'doom-viz-build/0.1' } })
+    const res = await fetch(logoUrl, { headers: { 'User-Agent': 'doom-viz-build/0.1' } })
     const b = Buffer.from(await res.arrayBuffer())
     const why = !res.ok ? `HTTP ${res.status}` : ext === 'svg' ? (b.subarray(0, 4000).toString().toLowerCase().includes('<svg') ? null : 'not an SVG') : pngOk(b)
     if (why) fails.push(`${id}: ${why}`)
