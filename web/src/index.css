@@ -159,6 +159,19 @@ circle.hovered { stroke: var(--ink); stroke-width: 1; }
 .track .clip.right { right: -10px; }
 .track .clip.left { left: -10px; }
 .pillar-sum { text-align: right; font-weight: 600; }
+.pillar-help { position: relative; min-width: 0; }
+.pillar-help-trigger { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 2px 0;
+  background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: help; }
+.pillar-help-trigger:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
+.pillar-help-trigger:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
+.pillar-help-icon { color: var(--muted-ink); font-size: 11px; flex-shrink: 0; }
+.pillar-help-tip { position: absolute; z-index: 20; left: calc(100% + 8px); top: 0; width: min(300px, calc(100vw - 48px));
+  display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 8px;
+  background: var(--ground); color: var(--ink); box-shadow: 0 6px 24px #0005; font-size: 13px; line-height: 1.45;
+  font-weight: 400; white-space: normal; }
+.pillar-help-note { color: var(--muted-ink); font-size: 12px; }
+.pillar-help-tip.left { left: auto; right: calc(100% + 8px); }
+.pillar-help-tip.below { left: 0; top: 100%; }
 
 /* 3-season outlook range */
 .range { position: relative; height: 28px; margin-top: 4px; }
