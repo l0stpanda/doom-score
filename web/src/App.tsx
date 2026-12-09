@@ -4,11 +4,11 @@ import { Hint } from './components/Hint'
 import { FilterBar } from './components/Explore'
 import { Search } from './components/Search'
 import { TeamPage } from './components/TeamPage'
+import { HowItWorks } from './components/HowItWorks'
 import { HORIZON, type Horizon } from './config'
 import { copy } from './copy'
 import { loadDataset, type Dataset } from './data'
 import { useShowHint } from './hooks'
-import { resetHints } from './hints'
 import { STORY_IDS } from './storylines'
 import { makeModel } from './model'
 import { useStore, type View } from './store'
@@ -64,7 +64,7 @@ function Header({ home }: { home: boolean }) {
       {home && <ViewToggle />}
       {home && <FilterBar />}
       <ThemeToggle />
-      <a href="/help" className="link">{copy.help}</a>
+      <a href="/how-it-works" className="link">{copy.help}</a>
     </header>
   )
 }
@@ -128,28 +128,13 @@ function Home() {
   )
 }
 
-function HelpPage() {
-  const [reset, setReset] = useState(false)
-  return (
-    <main className="help-page">
-      <h1>{copy.help}</h1>
-      <p className="lede">{copy.helpSoon}</p>
-      <p>
-        <button type="button" className="chip" onClick={() => { resetHints(); setReset(true) }}>{copy.resetHints}</button>
-        {reset && <span className="muted" role="status"> {copy.hintsReset}</span>}
-      </p>
-      <p><a className="link" href="/">{copy.backHome}</a></p>
-    </main>
-  )
-}
-
 function Routes({ path }: { path: string }) {
   const team = path.match(/^\/team\/([^/]+)\/?$/)
   const help = /^\/(help|how-it-works)\/?$/.test(path)
   return (
     <>
       <Header home={!team && !help} />
-      {team ? <TeamPage id={decodeURIComponent(team[1])} /> : help ? <HelpPage /> : <Home />}
+      {team ? <TeamPage id={decodeURIComponent(team[1])} /> : help ? <HowItWorks /> : <Home />}
     </>
   )
 }

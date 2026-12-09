@@ -221,6 +221,33 @@ main.home { max-width: none; padding: 0; }
 main.home[data-view='map'] { --row-h: 0px; } /* the storyline row is Chart mode only: the map takes its space */
 .all-teams { max-width: 1200px; margin: 0 auto; padding: 48px 16px 64px; }
 .help-page { padding-top: 32px; max-width: 720px; }
+.how-page { max-width: 940px; padding-bottom: 48px; }
+.how-eyebrow { color: var(--muted-ink); font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+.how-intro h1 { font-size: clamp(40px, 6vw, 64px); margin: 4px 0 12px; }
+.how-intro .lede { max-width: 680px; color: var(--muted-ink); font-size: 19px; }
+.how-nav { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 24px 0; padding: 16px 0; border-block: 1px solid var(--rule); }
+.how-page a, .score-help-link a, a.score-help-link { text-decoration: underline; text-underline-offset: 3px; }
+.how-page a:focus-visible, .score-help-link a:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.how-section { padding: 24px 0; border-bottom: 1px solid var(--rule); scroll-margin-top: calc(var(--header-h, 64px) + 16px); }
+.how-section h2 { font-size: 30px; margin-bottom: 12px; }
+.how-section h3 { font-size: 21px; margin: 24px 0 8px; }
+.how-section p { margin: 12px 0; max-width: 78ch; }
+.score-guide { display: grid; grid-template-columns: repeat(3, 1fr); list-style: none; padding: 18px 0; margin: 20px 0; border-block: 1px solid var(--rule); }
+.score-guide li { display: grid; gap: 3px; text-align: center; padding: 0 8px; }
+.score-guide li + li { border-left: 1px solid var(--rule); }
+.score-guide strong { font-family: var(--display); font-size: 44px; line-height: 1.1; }
+.score-guide span { font-size: 14px; color: var(--muted-ink); }
+.how-technical { padding: 14px 0; }
+.how-technical summary { cursor: pointer; font-weight: 600; }
+.how-technical code { display: block; padding: 12px; background: var(--neutral); font-size: 13px; overflow-wrap: anywhere; }
+.how-table-wrap { overflow-x: auto; margin-top: 20px; }
+.how-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.how-table caption { text-align: left; color: var(--muted-ink); margin-bottom: 10px; }
+.how-table th, .how-table td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.how-source-list { padding-left: 22px; }
+.how-source-list li { margin: 10px 0; }
+.forecast-context { color: var(--muted-ink); margin-top: 12px; font-size: 14px; }
+.score-help-link { font-size: 13px; color: var(--muted-ink); margin: 6px 0; }
 
 .stage { position: relative; height: calc(100vh - var(--header-h) - var(--row-h)); height: calc(100dvh - var(--header-h) - var(--row-h));
   min-height: 480px; overflow: hidden; }

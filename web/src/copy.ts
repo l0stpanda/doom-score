@@ -111,7 +111,7 @@ export const copy = {
   focusTeam: (team: string) => `Show only ${team}`,
   backToMap: '← Back to the map',
   doneComparing: 'Done',
-  help: 'Help',
-  helpSoon: 'The tour, hints and model diagnostics arrive here in the next milestone.',
+  help: 'How it works',
+  scoreMeaning: 'What does this score mean?',
   backHome: 'Back to the teams',
 }

@@ -36,6 +36,8 @@ function Verdict({ team }: { team: Team }) {
         <span className="score-num">{s}</span>
         <span className="band-word" style={{ color: `var(--band-${band.key}-ink)` }}>{band.label}</span>
       </div>
+      <p className="forecast-context">{model.horizon === '1yr' ? 'One-season outlook' : 'Three-season outlook'}{model.forecastWindow(team) ? ` · ${model.forecastWindow(team)}` : ''}</p>
+      <p className="score-help-link"><a href="/how-it-works#doom-score">{copy.scoreMeaning}</a></p>
       {q && <p className="tp-line"><strong>{model.quadrantName(team)}:</strong> {copy.quadrantLine[q]}</p>}
     </>
   )

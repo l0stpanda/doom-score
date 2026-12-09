@@ -118,6 +118,13 @@ export function makeModel(ds: Dataset, horizon: Horizon) {
     return lo !== null && hi !== null ? [lo, hi] : null
   }
   const score3yr = (t: Team): number | null => asNum(t.row?.doom_score_3yr)
+  const forecastWindow = (t: Team, selected: Horizon = horizon): string | null => {
+    const season = t.season?.match(/^(\d{4})(?:[-–](\d{2}))?$/)
+    if (!season) return t.season
+    const year = Number(season[1])
+    const label = (start: number) => season[2] ? `${start}–${String(start + 1).slice(-2)}` : String(start)
+    return selected === '1yr' ? label(year) : `${label(year)} through ${label(year + 2)}`
+  }
   const winPct = (t: Team): number | null => t.row?.recent_record_kind != null
     ? asNum(t.row.recent_win_pct) : asNum(t.row?.last_season_win_pct)
   const recordMetric = (_t: Team) => 'win rate'
@@ -215,6 +222,7 @@ export function makeModel(ds: Dataset, horizon: Horizon) {
     hasColumn: (c: string) => ds.scoreColumns.has(c),
     score,
     score3yr,
+    forecastWindow,
     standing,
     drives,
     stands,
