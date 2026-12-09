@@ -1,0 +1,485 @@
+--- a/web/scripts/sync-data.mjs
++++ b/web/scripts/sync-data.mjs
+@@ -2,9 +2,10 @@
+ // Runs automatically before `dev` and `build`. WNBA/PWHL rows reach the all-leagues file through
+ // ADAM-DATA/scripts/ben_both_pillars.py, which reruns BEN-MODELS/02_doom_model.ipynb from origin/ben.
+ // Columns and meaning: ADAM-DATA/docs/FRONTEND_DATA.md
+-import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
++import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+ import { dirname, resolve } from 'node:path'
+ import { fileURLToPath } from 'node:url'
++import { csvFormat, csvParse } from 'd3-dsv'
+ 
+ const here = dirname(fileURLToPath(import.meta.url))
+ const repoRoot = resolve(here, '../..')
+@@ -18,11 +19,44 @@
+   'ADAM-DATA/map/data/regions.topo.json', // region shapes
+ ]
+ 
++// NBA/NFL exports stay owned by Leo. Merge at build time so a later Adam/Ben
++// model refresh cannot accidentally erase the NBA/NFL integration.
++const leagueAdditions = {
++  'doom_scores_all_leagues.csv': ['doom_scores_nba_nfl_current.csv', ['team_id']],
++  'doom_scores_mlb_nhl.csv': ['doom_scores_nba_nfl_history.csv', ['team_id', 'season_start_year']],
++  'comparables_current.csv': ['comparables_current.csv', ['team_id', 'comp_rank']],
++}
++
+ rmSync(outDir, { recursive: true, force: true }) // no stale files from older syncs
+ mkdirSync(outDir, { recursive: true })
+ for (const f of files) {
+   const src = resolve(repoRoot, f)
+-  copyFileSync(src, resolve(outDir, f.split('/').pop()))
++  const name = f.split('/').pop()
++  const addition = leagueAdditions[name]
++  const extra = addition && resolve(repoRoot, 'LEO-MODELS/exports', addition[0])
++  if (extra && existsSync(extra)) {
++    const base = csvParse(readFileSync(src, 'utf8'))
++    const incoming = csvParse(readFileSync(extra, 'utf8'))
++    const key = (row) => addition[1].map((column) => {
++      if (!row[column]) throw new Error(`${extra}: missing join key ${column}`)
++      return row[column]
++    }).join('|')
++    const merged = new Map(base.map((row) => [key(row), row]))
++    const seen = new Set()
++    for (const row of incoming) {
++      const league = row.league || row.team_id?.split('-')[0]
++      if (!['NBA', 'NFL'].includes(league)) throw new Error(`${extra}: only NBA/NFL rows are allowed`)
++      const id = key(row)
++      if (seen.has(id)) throw new Error(`${extra}: duplicate key ${id}`)
++      seen.add(id)
++      merged.set(id, row)
++    }
++    const columns = [...new Set([...base.columns, ...incoming.columns])]
++    writeFileSync(resolve(outDir, name), csvFormat([...merged.values()], columns) + '\n')
++    console.log(`merged ${incoming.length} NBA/NFL rows into ${name}`)
++  } else {
++    copyFileSync(src, resolve(outDir, name))
++  }
+   console.log(`synced ${f}`)
+ }
+ 
+--- a/web/src/model.ts
++++ b/web/src/model.ts
+@@ -118,6 +118,8 @@
+   }
+   const score3yr = (t: Team): number | null => asNum(t.row?.doom_score_3yr)
+   const winPct = (t: Team): number | null => asNum(t.row?.last_season_win_pct)
++  const forecastNote = (t: Team): string | null => asStr(t.row?.forecast_note)
++  const comparableCaption = (t: Team): string | null => asStr(t.row?.comparables_caption)
+ 
+   const historyOf = (t: Team): HistoryPoint[] => {
+     const cols = HISTORY_COLUMNS[horizon]
+@@ -209,6 +211,8 @@
+     stands,
+     range,
+     winPct,
++    forecastNote,
++    comparableCaption,
+     historyOf,
+     comparablesOf,
+     state,
+--- a/web/src/components/TeamPage.tsx
++++ b/web/src/components/TeamPage.tsx
+@@ -9,7 +9,7 @@
+ import { useStore } from '../store'
+ import { MAX_COMPARE, reasons, suggestions } from '../teamFacts'
+ import { TeamMark } from './marks'
+-import { WhyBars } from './Pillars'
++import { TeamProfile, WhyBars } from './Pillars'
+ import { Search } from './Search'
+ import { TrackRecord } from './TrackRecord'
+ 
+@@ -21,7 +21,11 @@
+ 
+ function urlOf(ids: string[]): string {
+   const [first, ...vs] = ids
+-  return `/team/${encodeURIComponent(first)}${vs.length ? `?vs=${vs.map(encodeURIComponent).join(',')}` : ''}`
++  const query = new URLSearchParams()
++  if (vs.length) query.set('vs', vs.join(','))
++  const horizon = new URLSearchParams(window.location.search).get('horizon')
++  if (horizon === '1yr' || horizon === '3yr') query.set('horizon', horizon)
++  return `/team/${encodeURIComponent(first)}${query.size ? `?${query}` : ''}`
+ }
+ 
+ function Verdict({ team }: { team: Team }) {
+@@ -65,6 +69,7 @@
+             {team.expansion && <span className="tag">{copy.expansion}</span>}
+             {team.demo && <span className="tag demo">{copy.demo}</span>}
+           </p>
++          {model.forecastNote(team) && <p className="muted">{model.forecastNote(team)}</p>}
+         </div>
+         {n > 1 && <button type="button" className="tp-remove" onClick={onRemove} aria-label={copy.removeTeam(team.name)}>×</button>}
+       </header>
+@@ -75,6 +80,7 @@
+         {s !== null && (
+           <>
+             <h2>{copy.whyHeading(s)}</h2>
++            <p className="muted">{model.horizon === '3yr' ? 'Contributions to the three-season forecast.' : 'Contributions to the one-season forecast. Current performance often dominates this shorter window.'} Small or zero effects are model results, not missing data.</p>
+             {top.length > 0 && <p className="tp-line">{copy.why(top[0].pillar, top[0].value > 0)}</p>}
+             <WhyBars team={team} />
+           </>
+@@ -82,14 +88,18 @@
+       </section>
+ 
+       <section className="tp-sec">
++        {s !== null && <TeamProfile team={team} />}
++      </section>
++
++      <section className="tp-sec">
+         <h2>{copy.lastSeasonHeading}</h2>
+         <p className="tp-stat">{win === null ? copy.noWinRate : copy.winRate(win)}</p>
+       </section>
+ 
+       <section className="tp-sec">
+-        {s3 !== null && model.horizon !== '3yr' ? (
+-          <>
+-            <h2>{copy.threeHeading}</h2>
++        {s3 !== null ? (
++          <>
++            <h2>{model.horizon === '3yr' ? 'Three-season uncertainty' : copy.threeHeading}</h2>
+             <p className="tp-stat">{s3}</p>
+             {range && (
+               <div className="range" aria-label={copy.likelyRange(range[0], range[1])}>
+@@ -126,7 +136,7 @@
+               <p className="muted">{copy.noSimilar}</p>
+             ) : (
+               <>
+-                <p className="muted">{copy.similarCaption}</p>
++                <p className="muted">{model.comparableCaption(team) ?? copy.similarCaption}</p>
+                 <ul className="tp-similar">
+                   {similar.map((c) => (
+                     <li key={c.rank}><span>{c.team}, {c.season}</span><strong>{c.actual ?? '–'}</strong></li>
+--- a/web/src/components/Pillars.tsx
++++ b/web/src/components/Pillars.tsx
+@@ -1,5 +1,5 @@
+ // "Why 95?": what moves the score, biggest first. Bars grow right (doom colour) when a factor pushes doom up and left
+-// (safe colour) when it pulls doom down; both sides are labelled. The bars sum to the score. A pillar this league does
++// (safe colour) when it pulls doom down; both sides are labelled. Contributions sum to the latent z, then map to the score. A pillar this league does
+ // not measure shows "n/a", never 0. Fixed track -2..+2; longer bars are clipped and marked with an arrow.
+ import { BANDS } from '../config'
+ import { copy } from '../copy'
+@@ -11,6 +11,38 @@
+ const pct = (v: number) => (Math.min(LIM, Math.abs(v)) / LIM) * 50 // 0..50 (% of the track)
+ const DOOM = BANDS[BANDS.length - 1].color
+ const SAFE = BANDS[0].color
++const signed = (value: number) => `${value > 0 ? '+' : ''}${value.toFixed(3)}`
++
++/** Descriptive measured profile, deliberately separated from model contributions. */
++export function TeamProfile({ team }: { team: Team }) {
++  const { model } = useStore()
++  const notes: Record<string, string> = {
++    Rebuild: 'Completed draft selections and available experience proxies; not future picks owned.',
++    Finances: team.league === 'NBA' ? 'Previous-season payroll resources and exposure; not current cap space.' :
++      team.league === 'NFL' ? 'Dated cap projections and previous dead cap; not a complete contract ledger.' : 'Measured financial concepts available for this league.',
++    Age: team.league === 'NFL' ? 'Offensive opportunity-weighted age and quarterback age, not the whole roster.' : 'Observed player age and youth exposure.',
++    Continuity: 'Returning-player exposure, not the value of every roster transaction.',
++    Contracts: 'No consistently measured contract exposure in this dataset.',
++  }
++  return <>
++    <h2>Measured team profile</h2>
++    <p className="muted">Available attributes compared within the league. This descriptive index is separate from how much the model uses each attribute. Lower values mean less pressure under the profile definitions.</p>
++    <div className="pillars profile-bars" role="table" aria-label="Measured team profile">
++      <div className="pillar-axis" aria-hidden="true"><span /><span className="axis-labels"><span>Less pressure</span><span>More pressure</span></span><span /></div>
++      {model.stands(team).map(([pillar, value]) => <div className={`pillar-row${value === null ? ' na' : ''}`} role="row" key={pillar} title={notes[pillar]}>
++        <span role="rowheader">{pillar}</span>
++        {value === null ? <span role="cell">n/a — unmeasured</span> : <>
++          <span className="track" role="cell" aria-label={`${pillar}: ${signed(value)} profile units`}>
++            <span className="zero" />
++            <span className="bar" style={{left: value > 0 ? '50%' : `${50-pct(value)}%`, width: `${pct(value)}%`, background: 'var(--muted-ink)'}} />
++            {Math.abs(value) > LIM && <span className={`clip ${value > 0 ? 'right' : 'left'}`}>{value > 0 ? '›' : '‹'}</span>}
++          </span><span className="pillar-value">{signed(value)}</span>
++        </>}
++      </div>)}
++    </div>
++    {['NBA', 'NFL'].includes(team.league) && <p className="muted profile-note">Rebuild uses completed draft selections. {notes.Finances} These are proxies, not a full roster or contract evaluation.</p>}
++  </>
++}
+ 
+ export function WhyBars({ team }: { team: Team }) {
+   const { model } = useStore()
+@@ -22,22 +54,24 @@
+     <div className="pillars" role="table" aria-label={s === null ? undefined : copy.whyHeading(s)}>
+       <div className="pillar-axis" aria-hidden="true">
+         <span />
+-        <span className="axis-labels"><span className="safe-ink">{copy.pullsDown}</span><span className="doom-ink">{copy.pushesUp}</span></span>
++        <span className="axis-labels"><span className="safe-ink">{copy.pullsDown}</span><span className="doom-ink">{copy.pushesUp}</span></span><span />
+       </div>
+       {shown.map(({ pillar, value }) => (
+         <div className="pillar-row" role="row" key={pillar}>
+           <span role="rowheader">{pillar}</span>
+-          <span className="track" role="cell" aria-label={value > 0 ? copy.up : copy.down}>
++          <span className="track" role="cell" aria-label={`${value > 0 ? copy.up : copy.down}: ${signed(value)} z units`}>
+             <span className="zero" />
+             <span className="bar" style={{ left: value > 0 ? '50%' : `${50 - pct(value)}%`, width: `${pct(value)}%`, background: value > 0 ? DOOM : SAFE }} />
+             {Math.abs(value) > LIM && <span className={`clip ${value > 0 ? 'right' : 'left'}`}>{value > 0 ? '›' : '‹'}</span>}
+           </span>
++          <span className="pillar-value">{signed(value)}</span>
+         </div>
+       ))}
+       {zero.map(([p]) => (
+         <div className="pillar-row" role="row" key={p}>
+           <span role="rowheader">{p}</span>
+           <span className="track" role="cell" aria-label="no effect"><span className="zero" /></span>
++          <span className="pillar-value">0.000</span>
+         </div>
+       ))}
+       {na.map(([p]) => (
+@@ -47,6 +81,7 @@
+         </div>
+       ))}
+       {s !== null && <div className="pillar-sum">{copy.sumLabel(s)}</div>}
++      <p className="muted contribution-note">Values are contributions in standardized forecast units (z). Their sum is converted to the score. Fixed ±2 scale; arrows mark clipped bars. Tiny values may round to 0.000.</p>
+     </div>
+   )
+ }
+--- a/web/src/App.tsx
++++ b/web/src/App.tsx
+@@ -43,7 +43,7 @@
+ }
+ 
+ function Header({ home }: { home: boolean }) {
+-  const { model, dispatch } = useStore()
++  const { model, dispatch, setHorizon } = useStore()
+   const ref = useRef<HTMLElement>(null)
+   // the stage fills the window under the header, whatever height the header wraps to (set before the first paint)
+   useLayoutEffect(() => {
+@@ -63,7 +63,12 @@
+       }} />
+       {home && <ViewToggle />}
+       {home && <FilterBar />}
+-      <span className="outlook-label">{copy.outlook(model.horizon)}</span>
++      <div className="horizon-toggle" role="group" aria-label="Forecast window">
++        {(['3yr', '1yr'] as Horizon[]).map((h) => (
++          <button key={h} type="button" className="chip" aria-pressed={model.horizon === h}
++            onClick={() => setHorizon?.(h)}>{h === '3yr' ? 'Three-season outlook' : 'One-season outlook'}</button>
++        ))}
++      </div>
+       <ThemeToggle />
+       <a href="/help" className="link">{copy.help}</a>
+     </header>
+@@ -139,17 +144,27 @@
+ 
+ /** dataset/horizon/path props let tests render any fixture; the live site loads /data/*. */
+ export default function App({ dataset, horizon = HORIZON, path }: { dataset?: Dataset; horizon?: Horizon; path?: string }) {
++  const [activeHorizon, setActiveHorizon] = useState<Horizon>(() => {
++    const requested = new URLSearchParams(window.location.search).get('horizon')
++    return requested === '1yr' || requested === '3yr' ? requested : horizon
++  })
++  const setHorizon = (next: Horizon) => {
++    setActiveHorizon(next)
++    const url = new URL(window.location.href)
++    url.searchParams.set('horizon', next)
++    window.history.replaceState(null, '', url)
++  }
+   const [loaded, setLoaded] = useState<Dataset | null>(dataset ?? null)
+   const [error, setError] = useState<string | null>(null)
+   useEffect(() => {
+     if (dataset) return
+     loadDataset().then(setLoaded).catch((e: Error) => setError(e.message))
+   }, [dataset])
+-  const model = useMemo(() => (loaded ? makeModel(loaded, horizon) : null), [loaded, horizon])
++  const model = useMemo(() => (loaded ? makeModel(loaded, activeHorizon) : null), [loaded, activeHorizon])
+   if (error) return <p role="alert">{error}</p>
+   if (!model) return <p className="loading">{copy.loading}</p>
+   return (
+-    <StoreProvider model={model}>
++    <StoreProvider model={model} setHorizon={setHorizon}>
+       <Routes path={path ?? window.location.pathname} />
+     </StoreProvider>
+   )
+--- a/web/src/config.ts
++++ b/web/src/config.ts
+@@ -1,7 +1,7 @@
+ // Everything the team may still change lives here (ADAM-DATA/docs/MERGE_DECISIONS.md).
+ 
+ export type Horizon = '1yr' | '3yr'
+-export const HORIZON: Horizon = '1yr' // open decision 1: default next season
++export const HORIZON: Horizon = '3yr' // Long-term outlook is the project's primary question.
+ 
+ export const PILLARS = [
+   'Record',
+--- a/web/src/store.ts
++++ b/web/src/store.ts
+@@ -3,6 +3,7 @@
+ import { createContext, useContext } from 'react'
+ import type { HintAt } from './hints'
+ import type { Model } from './model'
++import type { Horizon } from './config'
+ import { isStoryId, STORY_MODE, type StoryId } from './storylines'
+ 
+ export type View = 'chart' | 'map'
+@@ -87,6 +88,7 @@
+ 
+ export interface Ctx {
+   model: Model
++  setHorizon?: (horizon: Horizon) => void
+   sel: Selection
+   dispatch: (a: Action) => void
+ }
+--- a/web/src/StoreProvider.tsx
++++ b/web/src/StoreProvider.tsx
+@@ -1,8 +1,9 @@
+ import { useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react'
+ import type { Model } from './model'
++import type { Horizon } from './config'
+ import { initialSelection, reducer, StoreContext } from './store'
+ 
+-export function StoreProvider({ model, children }: { model: Model; children: ReactNode }) {
++export function StoreProvider({ model, children, setHorizon }: { model: Model; children: ReactNode; setHorizon?: (horizon: Horizon) => void }) {
+   const [sel, dispatch] = useReducer(reducer, model, initialSelection)
+ 
+   // ?team= follows the open card, ?view= the stage mode; the first render keeps the URL it arrived with
+@@ -22,6 +23,6 @@
+     if (url.href !== window.location.href) window.history.replaceState(null, '', url)
+   }, [sel.selected, sel.view, sel.story])
+ 
+-  const value = useMemo(() => ({ model, sel, dispatch }), [model, sel])
++  const value = useMemo(() => ({ model, sel, dispatch, setHorizon }), [model, sel, setHorizon])
+   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
+ }
+--- a/web/src/index.css
++++ b/web/src/index.css
+@@ -344,8 +344,8 @@
+   border: 1px solid var(--rule); border-radius: 12px; }
+ .tp-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+ .tp-suggest .chip { display: inline-flex; align-items: center; gap: 6px; }
+-.tp-cols { display: grid; gap: 0 32px; grid-template-rows: repeat(8, auto); }
+-.tp-col { display: grid; grid-row: span 8; grid-template-rows: subgrid; gap: 0; }
++.tp-cols { display: grid; gap: 0 32px; grid-template-rows: repeat(9, auto); }
++.tp-col { display: grid; grid-row: span 9; grid-template-rows: subgrid; gap: 0; }
+ .tp-col .tp-head { position: relative; padding-bottom: 20px; border-bottom: 1px solid var(--rule); }
+ .team-page[data-n='1'] .tp-head h1 { font-size: 48px; }
+ .tp-name { font: inherit; padding: 0; text-align: left; }
+@@ -362,6 +362,17 @@
+ .tp-stat { font-size: 28px; font-weight: 600; margin: 0 0 4px; }
+ .tp-similar { list-style: none; margin: 8px 0 0; padding: 0; }
+ .tp-similar li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--neutral); }
+-.pillar-row, .pillar-axis { grid-template-columns: 120px 1fr; }
++.pillar-row, .pillar-axis { grid-template-columns: minmax(90px, 120px) minmax(0, 1fr) 52px; }
+ .pillar-axis { margin-bottom: 4px; }
++.pillar-value { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted-ink); }
++.pillar-row.na > [role='cell'] { grid-column: 2 / 4; }
++.contribution-note, .profile-note { margin-top: 12px; font-size: 12px; }
++.horizon-toggle { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
++.horizon-toggle button[aria-pressed='true'] { border-color: var(--ink); background: var(--neutral); font-weight: 600; }
++@media (max-width: 680px) {
++  .tp-cols { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: none; }
++  .tp-col { display: block; grid-row: auto; }
++  .tp-col + .tp-col { margin-top: 36px; padding-top: 24px; border-top: 2px solid var(--rule); }
++  .horizon-toggle { margin-left: 0; }
++}
+ @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+--- a/web/test/app.test.tsx
++++ b/web/test/app.test.tsx
+@@ -41,7 +41,8 @@
+   delete window.matchMedia
+ })
+ 
+-const home = (file = 'scores_real.csv') => render(<App dataset={dataset(file)} path="/" />)
++// These legacy fixture assertions describe the original one-season view explicitly.
++const home = (file = 'scores_real.csv') => render(<App dataset={dataset(file)} horizon="1yr" path="/" />)
+ /** A team's mark on the stage (its accessible name starts "Team, LEAGUE, ..."). */
+ const mark = (name: string) =>
+   within(document.querySelector('.stage .marks') as HTMLElement).getByRole('button', { name: new RegExp(`^${name}, `) })
+@@ -92,7 +93,7 @@
+ 
+   it('shows a blank pillar as n/a, never 0', () => {
+     // WNBA continuity is blank on current rows
+-    render(<App dataset={dataset('scores_real.csv')} path="/team/WNBA-LAS" />)
++    render(<App dataset={dataset('scores_real.csv')} horizon="1yr" path="/team/WNBA-LAS" />)
+     const row = screen.getAllByRole('row').find((r) => within(r).queryByRole('rowheader', { name: 'Continuity' }))
+     expect(row && within(row).getByText('n/a')).toBeTruthy()
+   })
+--- /dev/null
++++ b/web/test/nba-nfl-integration.test.tsx
+@@ -0,0 +1,90 @@
++// Exercise the real league export contract, including missing values and joins.
++import { readFileSync } from 'node:fs'
++import { resolve } from 'node:path'
++import { describe, expect, it } from 'vitest'
++import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
++import App from '../src/App'
++import { parseDataset } from '../src/data'
++import { makeModel } from '../src/model'
++
++const read = (path: string) => readFileSync(resolve(__dirname, '../..', path), 'utf8')
++const dataset = () => parseDataset({
++  scores: read('LEO-MODELS/exports/doom_scores_nba_nfl_current.csv'),
++  history: read('LEO-MODELS/exports/doom_scores_nba_nfl_history.csv'),
++  comparables: read('LEO-MODELS/exports/comparables_current.csv'),
++  teams: read('ADAM-DATA/exports/teams_current.csv'),
++})
++
++describe('real NBA/NFL model exports', () => {
++  it('defaults to three seasons and switches explanations without hiding the measured profile', () => {
++    window.history.replaceState(null, '', '/team/NBA-utah-jazz')
++    const ds = dataset()
++    render(<App dataset={ds} path="/team/NBA-utah-jazz" />)
++    try {
++      const three = screen.getByRole('button', { name: 'Three-season outlook' })
++      expect(three.getAttribute('aria-pressed')).toBe('true')
++      expect(screen.getByRole('heading', { name: 'Why 90?' })).toBeTruthy()
++      const profile = screen.getByRole('table', { name: 'Measured team profile' })
++      for (const pillar of ['Rebuild', 'Finances', 'Age', 'Continuity']) {
++        const row = within(profile).getByRole('rowheader', {name:pillar}).closest('[role="row"]')!
++        expect(within(row as HTMLElement).queryByText(/unmeasured/)).toBeNull()
++      }
++      const finance = within(profile).getByRole('cell', {name: /Finances:.*profile units/}).getAttribute('aria-label')
++      fireEvent.click(screen.getByRole('button', { name: 'One-season outlook' }))
++      expect(screen.getByRole('heading', { name: 'Why 92?' })).toBeTruthy()
++      expect(window.location.search).toContain('horizon=1yr')
++      expect(within(profile).getByRole('cell', {name: /Finances:.*profile units/}).getAttribute('aria-label')).toBe(finance)
++      expect(within(profile).getByText('n/a — unmeasured')).toBeTruthy()
++      fireEvent.click(three)
++      expect(screen.getByRole('heading', { name: 'Why 90?' })).toBeTruthy()
++      expect(screen.getByRole('heading', { name: 'Three-season uncertainty' })).toBeTruthy()
++    } finally { cleanup(); window.history.replaceState(null, '', '/') }
++  })
++  it('makes all62 existing NBA/NFL registry teams fully scored in both horizons', () => {
++    for (const horizon of ['1yr', '3yr'] as const) {
++      const model = makeModel(dataset(), horizon)
++      const teams = model.teams.filter((team) => ['NBA', 'NFL'].includes(team.league))
++      expect(teams).toHaveLength(62)
++      expect(new Set(teams.map((team) => team.id)).size).toBe(62)
++      for (const team of teams) {
++        expect(model.state(team)).toBe('full')
++        expect(model.score(team)).toBeGreaterThanOrEqual(1)
++        expect(model.score(team)).toBeLessThanOrEqual(100)
++        expect(model.standing(team)).not.toBeNull()
++        expect(model.winPct(team)).not.toBeNull()
++        expect(team.city).not.toBeNull()
++        expect(model.forecastNote(team)).toContain('updated through Dec 3, 2026')
++      }
++    }
++  })
++
++  it('provides genuine additive pillar drives, with unmeasured contracts left null', () => {
++    for (const horizon of ['1yr', '3yr'] as const) {
++      const model = makeModel(dataset(), horizon)
++      for (const team of model.teams.filter((t) => t.row !== null)) {
++        const drives = model.drives(team)
++        expect(drives.find(([pillar]) => pillar === 'Contracts')?.[1]).toBeNull()
++        expect(drives.find(([pillar]) => pillar === 'Finances')?.[1]).not.toBeNull()
++        const sum = drives.reduce((total, [, value]) => total + (value ?? 0), 0)
++        expect(sum).toBeCloseTo(Number(team.row?.[`model_z_${horizon}`]), 7)
++      }
++    }
++  })
++
++  it('supplies historical outcomes and comparable teams without inventing future outcomes', () => {
++    const ds = dataset()
++    const model = makeModel(ds, '1yr')
++    for (const team of model.teams.filter((t) => t.row !== null)) {
++      const history = model.historyOf(team)
++      expect(history.filter((point) => point.actual !== null).length).toBeGreaterThanOrEqual(18)
++      expect(history.find((point) => point.seasonStart === 2026)?.actual).toBeNull()
++      expect(model.comparablesOf(team)).toHaveLength(3)
++      expect(model.comparablesOf(team).every((c) => c.actual !== null && c.teamId !== team.id)).toBe(true)
++      const range = model.range(team)
++      expect(range).not.toBeNull()
++      expect(range![0]).toBeLessThanOrEqual(model.score3yr(team)!)
++      expect(range![1]).toBeGreaterThanOrEqual(model.score3yr(team)!)
++    }
++    expect(ds.comparables.every((row) => Number(row.latest_comparable_outcome_year) <= 2025)).toBe(true)
++  })
++})

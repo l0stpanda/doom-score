@@ -1,0 +1,10 @@
+{
+  "website_build_passed": true,
+  "website_tests_passed": 84,
+  "website_lint_passed": true,
+  "installer_apply_and_rerun_passed": true,
+  "installer_conflict_protection_passed": true,
+  "model_and_score_CSVs_unchanged": true,
+  "default_three_seasons_and_toggle_verified_in_browser": true,
+  "measured_profile_visible_independently_of_model_effects": true
+}

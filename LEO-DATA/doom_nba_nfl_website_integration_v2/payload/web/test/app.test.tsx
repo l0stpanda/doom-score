@@ -1,0 +1,657 @@
+// Render checks for every fixture (zero console errors), the data rules, logos, theme, the arena (A1), and the
+// region zoom, storylines and first-time hints (A2).
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import App from '../src/App'
+import type { Horizon } from '../src/config'
+import { parseDataset } from '../src/data'
+import { chartLayout } from '../src/layout'
+import { makeModel } from '../src/model'
+import { QUADRANT_TOP, storyTeams } from '../src/storylines'
+import { suggestions } from '../src/teamFacts'
+
+const fx = (f: string) => readFileSync(resolve(__dirname, 'fixtures', f), 'utf8')
+const dataset = (scores: string, logos = fx('logos.json')) =>
+  parseDataset({
+    scores: fx(scores),
+    history: fx('doom_scores_mlb_nhl.csv'),
+    comparables: fx('comparables_current.csv'),
+    teams: fx('teams_current.csv'),
+    logos,
+    topo: fx('regions.topo.json'),
+  })
+
+let errors: unknown[] = []
+beforeEach(() => {
+  errors = []
+  vi.spyOn(console, 'error').mockImplementation((...a) => { errors.push(a) })
+  vi.spyOn(console, 'warn').mockImplementation((...a) => { errors.push(a) })
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null) // jsdom has no canvas; the heat surface is skipped
+  window.history.replaceState(null, '', '/')
+  Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true, writable: true })
+  localStorage.clear()
+  delete document.documentElement.dataset.theme
+})
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  // @ts-expect-error tests may install a matchMedia stub
+  delete window.matchMedia
+})
+
+// These legacy fixture assertions describe the original one-season view explicitly.
+const home = (file = 'scores_real.csv') => render(<App dataset={dataset(file)} horizon="1yr" path="/" />)
+/** A team's mark on the stage (its accessible name starts "Team, LEAGUE, ..."). */
+const mark = (name: string) =>
+  within(document.querySelector('.stage .marks') as HTMLElement).getByRole('button', { name: new RegExp(`^${name}, `) })
+/** A team's mark whether or not it is on show (hidden marks are aria-hidden). */
+const anyMark = (name: string) => document.querySelector<HTMLElement>(`.stage .mark-btn[aria-label^="${name},"]`)!
+const shownMarks = () => [...document.querySelectorAll<HTMLElement>('.stage .mark-btn')].filter((m) => m.style.opacity !== '0')
+const xy = (el: HTMLElement) => el.style.transform.match(/-?[\d.]+/g)!.map(Number)
+const card = () => screen.queryByRole('complementary')
+const key = (k: string) => fireEvent.keyDown(window, { key: k })
+
+const FIXTURES: [string, string, Horizon][] = [
+  ['1 real file', 'scores_real.csv', '1yr'],
+  ['3 no 3-season columns', 'scores_no_3yr.csv', '1yr'],
+  ['4 one pillar removed', 'scores_no_finances.csv', '1yr'],
+  ['6 flat scores', 'scores_flat.csv', '1yr'],
+]
+
+describe.each(FIXTURES)('fixture %s', (_name, file, horizon) => {
+  it('renders / (every team on the stage, no table under it) with no console errors', () => {
+    render(<App dataset={dataset(file)} horizon={horizon} path="/" />)
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByText('All teams')).toBeNull()
+    expect(document.querySelectorAll('.stage .mark-btn').length).toBe(151)
+    key('m')
+    key('c')
+    expect(errors).toEqual([])
+  })
+  for (const id of ['MLB-colorado-rockies', 'WNBA-LAS', 'PWHL-VGS', 'NBA-boston-celtics']) {
+    it(`renders /team/${id} with no console errors`, () => {
+      render(<App dataset={dataset(file)} horizon={horizon} path={`/team/${id}`} />)
+      expect(screen.getAllByRole('article').length).toBe(1)
+      expect(errors).toEqual([])
+    })
+  }
+})
+
+describe('data rules', () => {
+  it('lists NBA and NFL teams as not scored, with their league chips marked', () => {
+    home()
+    const head = within(screen.getByRole('banner'))
+    expect(head.getByRole('button', { name: /NBA\s*· not scored yet/ })).toBeTruthy()
+    expect(head.getByRole('button', { name: /NFL\s*· not scored yet/ })).toBeTruthy()
+    expect(head.getByRole('button', { name: /WNBA\s*· current season/ })).toBeTruthy()
+    expect(head.getByRole('button', { name: /^MLB$/ })).toBeTruthy()
+    const unscored = [...document.querySelectorAll('.stage .mark-btn')].filter((m) => m.getAttribute('aria-label')!.endsWith('not scored yet'))
+    expect(unscored.length).toBeGreaterThanOrEqual(62)
+  })
+
+  it('shows a blank pillar as n/a, never 0', () => {
+    // WNBA continuity is blank on current rows
+    render(<App dataset={dataset('scores_real.csv')} horizon="1yr" path="/team/WNBA-LAS" />)
+    const row = screen.getAllByRole('row').find((r) => within(r).queryByRole('rowheader', { name: 'Continuity' }))
+    expect(row && within(row).getByText('n/a')).toBeTruthy()
+  })
+
+  it('the drive pillars sum to the score shown', () => {
+    render(<App dataset={dataset('scores_real.csv')} path="/team/MLB-colorado-rockies" />)
+    expect(screen.getByText('Together these give a score of 96')).toBeTruthy()
+  })
+
+  it('search finds a not-scored team by city', () => {
+    home()
+    fireEvent.change(within(screen.getByRole('banner')).getByRole('combobox'), { target: { value: 'Green Bay' } })
+    expect(screen.getByRole('option', { name: /Green Bay Packers/ })).toBeTruthy()
+  })
+})
+
+describe('logos', () => {
+  it('every team in every league has a logo in the manifest', () => {
+    const ds = dataset('scores_real.csv')
+    const ids = new Set([...ds.scores, ...ds.registry].map((r) => String(r.team_id)))
+    expect(ids.size).toBe(151)
+    expect([...ids].filter((id) => !ds.logos[id])).toEqual([])
+  })
+
+  it('shows logos on the stage and in the card', () => {
+    const { container } = home()
+    expect(container.querySelector('.stage image[href="/logos/WNBA-LAS.svg"]')).toBeTruthy()
+    fireEvent.click(mark('Boston Fleet'))
+    expect(card()!.querySelector('.tp-head image[href="/logos/PWHL-BOS.png"]')).toBeTruthy()
+  })
+
+  it('falls back to the monogram on the same disc when a logo is missing', () => {
+    const logos = JSON.parse(fx('logos.json'))
+    delete logos['MLB-colorado-rockies']
+    const { container } = render(<App dataset={dataset('scores_real.csv', JSON.stringify(logos))} path="/team/MLB-colorado-rockies" />)
+    const m = container.querySelector('.tp-head .team-mark')!
+    expect(m.querySelector('image')).toBeNull()
+    expect(m.querySelector('text')?.textContent).toBe('COL')
+  })
+
+  it('rings expansion teams with a dashed line', () => {
+    const { container } = home()
+    const dashed = [...container.querySelectorAll('.stage .mark-btn .team-mark > circle')].filter((c) => c.getAttribute('stroke-dasharray'))
+    expect(dashed.length).toBe(4)
+  })
+
+  it('labels marks for screen readers', () => {
+    home()
+    expect(mark('Colorado Rockies').getAttribute('aria-label')).toBe('Colorado Rockies, MLB, doom 96, doomed')
+    expect(mark('Green Bay Packers').getAttribute('aria-label')).toBe('Green Bay Packers, NFL, not scored yet')
+  })
+})
+
+describe('theme', () => {
+  it('is dark by default; the toggle switches to light and remembers it', () => {
+    home()
+    expect(document.documentElement.dataset.theme).toBeUndefined()
+    fireEvent.click(screen.getByRole('button', { name: 'Light theme' }))
+    expect(document.documentElement.dataset.theme).toBe('light')
+    expect(localStorage.getItem('doom-theme')).toBe('light')
+    fireEvent.click(screen.getByRole('button', { name: 'Dark theme' }))
+    expect(document.documentElement.dataset.theme).toBeUndefined()
+  })
+})
+
+const stage = () => document.querySelector('.stage') as HTMLElement
+const regionPath = (name: string) =>
+  [...stage().querySelectorAll<SVGPathElement>('path.region')].find((p) => p.querySelector('title')?.textContent?.startsWith(name))!
+
+describe('A1: stage and switch', () => {
+  const toggle = (v: 'Map' | 'Chart') => within(screen.getByRole('group', { name: 'Show teams on' })).getByRole('button', { name: v })
+
+  it('opens in Chart mode; the toggle and M / C switch modes and ?view= follows', () => {
+    home()
+    expect(stage().dataset.view).toBe('chart')
+    expect(toggle('Chart').getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(toggle('Map'))
+    expect(stage().dataset.view).toBe('map')
+    expect(window.location.search).toBe('?view=map')
+    key('c')
+    expect(stage().dataset.view).toBe('chart')
+    key('M')
+    expect(stage().dataset.view).toBe('map')
+  })
+
+  it('M / C do nothing while typing in search', () => {
+    home()
+    const box = within(screen.getByRole('banner')).getByRole('combobox')
+    fireEvent.keyDown(box, { key: 'm' })
+    expect(stage().dataset.view).toBe('chart')
+  })
+
+  it('the same marks move between modes, and the selection carries through', () => {
+    home()
+    const before = xy(mark('Colorado Rockies'))
+    fireEvent.click(mark('Colorado Rockies'))
+    expect(card()?.getAttribute('aria-label')).toBe('Colorado Rockies')
+    key('m')
+    const el = mark('Colorado Rockies')
+    expect(xy(el)).not.toEqual(before)
+    expect(el.classList.contains('selected')).toBe(true)
+    expect(el.style.zIndex).toBe('4') // travels on top
+    expect(card()?.getAttribute('aria-label')).toBe('Colorado Rockies')
+    expect(new URLSearchParams(window.location.search).get('team')).toBe('MLB-colorado-rockies')
+    expect(new URLSearchParams(window.location.search).get('view')).toBe('map')
+  })
+
+  it('a shared link opens that mode with the card open', () => {
+    window.history.replaceState(null, '', '/?view=map&team=WNBA-LAS')
+    home()
+    expect(stage().dataset.view).toBe('map')
+    expect(card()?.getAttribute('aria-label')).toBe('Los Angeles Sparks')
+  })
+
+  it('every mark is clickable in Chart mode; the whole map shows no teams, only the selected one', () => {
+    home()
+    const marks = [...document.querySelectorAll<HTMLElement>('.stage .mark-btn')]
+    expect(marks.every((m) => m.tagName === 'BUTTON' && m.tabIndex === 0 && m.getAttribute('aria-hidden') === null)).toBe(true)
+    fireEvent.click(mark('Seattle Torrent'))
+    expect(card()?.getAttribute('aria-label')).toBe('Seattle Torrent')
+    key('m')
+    expect(shownMarks().map((m) => m.getAttribute('aria-label')!.split(',')[0])).toEqual(['Seattle Torrent'])
+    key('Escape')
+    expect(card()).toBeNull()
+    expect(shownMarks()).toEqual([])
+    const hidden = [...document.querySelectorAll<HTMLElement>('.stage .mark-btn')]
+    expect(hidden.every((m) => m.tabIndex === -1 && m.getAttribute('aria-hidden') === 'true')).toBe(true)
+    expect(within(stage()).getByText('Click a region to zoom in')).toBeTruthy()
+  })
+
+  it('Tab order runs by league, then score', () => {
+    home()
+    const names = [...document.querySelectorAll<HTMLElement>('.stage .mark-btn')].map((m) => m.getAttribute('aria-label')!)
+    const leagues = names.map((n) => n.split(', ')[1])
+    expect(leagues).toEqual([...leagues].sort())
+    const mlb = names.filter((n) => n.includes(', MLB, ')).map((n) => Number(n.match(/doom (\d+)/)![1]))
+    expect(mlb).toEqual([...mlb].sort((a, b) => b - a))
+  })
+
+  it('unscored teams sit in a labelled row on the chart; teams without a location in one on the map', () => {
+    home()
+    expect(within(stage()).getByText('Not scored yet')).toBeTruthy()
+    const below = [mark('Boston Celtics'), mark('Green Bay Packers')].map((m) => xy(m)[1] > xy(mark('Colorado Rockies'))[1])
+    expect(below).toEqual([true, true])
+    key('m')
+    expect(within(stage()).queryByText('Location not added yet')).toBeNull() // no teams on the whole map
+    const rowYs = ['Los Angeles Sparks', 'Boston Fleet', 'Vegas Vanguards'].map((n) => xy(anyMark(n))[1])
+    expect(Math.max(...rowYs) - Math.min(...rowYs)).toBeLessThan(30) // one band along the bottom
+    expect(rowYs[0]).toBeGreaterThan(xy(anyMark('Miami Marlins'))[1])
+  })
+
+  it('a selected team without a location comes through on the map, in its labelled row', () => {
+    window.history.replaceState(null, '', '/?view=map&team=WNBA-LAS')
+    home()
+    expect(within(stage()).getByText('Location not added yet')).toBeTruthy()
+    expect(shownMarks().map((m) => m.getAttribute('aria-label')!.split(',')[0])).toEqual(['Los Angeles Sparks'])
+  })
+
+  it('teams sharing a city fan out on the map: no two marks overlap', () => {
+    home()
+    key('m')
+    const pts = [...document.querySelectorAll<HTMLElement>('.stage .mark-btn:not(.big):not(.selected)')].map(xy)
+    let min = Infinity
+    for (let i = 0; i < pts.length; i++)
+      for (let j = i + 1; j < pts.length; j++) min = Math.min(min, Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]))
+    expect(min).toBeGreaterThanOrEqual(20)
+  })
+
+  it('touching expansion teams fan out on the chart (each clickable, counted on hover)', () => {
+    // on a short stage Hamilton (65) and San Jose (61) share an estimated record and touch
+    const model = makeModel(dataset('scores_real.csv'), '1yr')
+    const lay = chartLayout(model, model.teams, 900, 420, 20)
+    const [a, b] = ['PWHL-HAM', 'PWHL-SJ'].map((id) => lay.pos.get(id)!)
+    expect(a.cluster).toBe(2)
+    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(20)
+    expect(lay.pos.get('PWHL-DET')!.cluster).toBe(1)
+    // on the full stage they are already apart, and every expansion mark is its own button
+    home()
+    const ps = ['Hamilton Havoc', 'San Jose Sea Lions', 'Vegas Vanguards', 'Detroit Clutch'].map((n) => xy(mark(n)))
+    for (let i = 0; i < ps.length; i++)
+      for (let j = i + 1; j < ps.length; j++) expect(Math.hypot(ps[i][0] - ps[j][0], ps[i][1] - ps[j][1])).toBeGreaterThanOrEqual(20)
+  })
+
+  it('hover shows the name, then doom and win % on their own lines', () => {
+    home()
+    fireEvent.mouseEnter(mark('Colorado Rockies'))
+    const tip = within(stage()).getByRole('status')
+    expect(tip.querySelector('.tip-name')!.textContent).toBe('Colorado Rockies')
+    expect([...tip.querySelectorAll('dt, dd')].map((e) => e.textContent)).toEqual(['Doom', '96', 'Win %', '35.8%'])
+    fireEvent.mouseEnter(mark('Green Bay Packers'))
+    expect([...within(stage()).getByRole('status').querySelectorAll('dd')].map((e) => e.textContent)[0]).toBe('–')
+  })
+
+  it('marks are 40px with one league shown, 28px with all', () => {
+    home()
+    const w = () => mark('Kansas City Royals').querySelector('svg')!.style.width
+    expect(w()).toBe('28px')
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: /^MLB$/ }))
+    expect(w()).toBe('40px')
+    expect(document.querySelector<HTMLElement>('.stage .mark-btn[aria-label^="Boston Fleet,"]')!.style.opacity).toBe('0')
+  })
+
+  it('search finds a team and opens it; nothing is kept as a saved team', () => {
+    home()
+    expect(within(stage()).queryByText(/Featured/)).toBeNull()
+    fireEvent.change(within(screen.getByRole('banner')).getByRole('combobox'), { target: { value: 'Rockies' } })
+    fireEvent.mouseDown(screen.getByRole('option', { name: /Colorado Rockies/ }))
+    expect(mark('Colorado Rockies').classList.contains('selected')).toBe(true)
+    expect(card()?.getAttribute('aria-label')).toBe('Colorado Rockies')
+    expect(screen.queryByRole('button', { name: 'Make this my team' })).toBeNull()
+    expect(Object.keys(localStorage).filter((k) => !k.startsWith('doom-hint-'))).toEqual([])
+    cleanup()
+    window.history.replaceState(null, '', '/')
+    home()
+    expect(mark('Colorado Rockies').classList.contains('selected')).toBe(false)
+  })
+
+  it('arrow keys step Prev / Next inside the card; Esc closes it', () => {
+    home()
+    fireEvent.click(mark('Colorado Rockies'))
+    key('ArrowRight')
+    expect(card()?.getAttribute('aria-label')).not.toBe('Colorado Rockies')
+    key('ArrowLeft')
+    expect(card()?.getAttribute('aria-label')).toBe('Colorado Rockies')
+    key('Escape')
+    expect(card()).toBeNull()
+    expect(window.location.search).toBe('')
+  })
+
+  it('reduced motion switches instantly', () => {
+    window.matchMedia = vi.fn().mockReturnValue({ matches: true, addEventListener() {}, removeEventListener() {} })
+    home()
+    expect(stage().dataset.motion).toBe('off')
+  })
+
+  it('clicking a region zooms in to its teams; Esc and the breadcrumb zoom out', () => {
+    home()
+    key('m')
+    expect(stage().querySelectorAll('path.region').length).toBe(23)
+    const ny = regionPath('New York')
+    const before = xy(anyMark('New York Yankees'))
+    act(() => { fireEvent.click(ny) })
+    expect(within(stage()).getByRole('navigation').textContent).toContain('New York')
+    const shown = shownMarks()
+    expect(shown.map((m) => m.getAttribute('aria-label')!.split(',')[0])).toContain('New York Yankees')
+    expect(anyMark('Colorado Rockies').style.opacity).toBe('0')
+    expect(xy(anyMark('New York Yankees'))).not.toEqual(before)
+    key('Escape')
+    expect(shownMarks()).toEqual([])
+    expect(within(stage()).getByText('Click a region to zoom in')).toBeTruthy()
+    act(() => { fireEvent.click(regionPath('New York')) })
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom out to all regions' }))
+    expect(shownMarks()).toEqual([])
+  })
+
+  it('zoomed in, logos are twice the size and crowds spread evenly, each with a line to a dot at its real spot', () => {
+    home()
+    key('m')
+    act(() => { fireEvent.click(regionPath('New York')) })
+    const shown = shownMarks()
+    expect(shown.every((m) => m.querySelector('svg')!.style.width === '56px')).toBe(true) // 2 x 28
+    const pts = shown.map(xy)
+    for (let i = 0; i < pts.length; i++)
+      for (let j = i + 1; j < pts.length; j++) expect(Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1])).toBeGreaterThanOrEqual(56)
+    // the New York teams share a few spots: every one moved off its spot has a leader line and a dot there
+    const lines = stage().querySelectorAll('.leaders line')
+    expect(lines.length).toBeGreaterThanOrEqual(shown.length - 1)
+    expect(stage().querySelectorAll('.leaders circle').length).toBe(lines.length)
+    // evenly spread: neighbours round the ring are the same distance from its centre
+    const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length
+    const cy = pts.reduce((a, p) => a + p[1], 0) / pts.length
+    const r = pts.map((p) => Math.hypot(p[0] - cx, p[1] - cy))
+    expect(Math.max(...r) - Math.min(...r)).toBeLessThan(2)
+    key('Escape')
+    expect(stage().querySelector('.leaders')).toBeNull()
+  })
+
+  it('regions zoom from the keyboard too', () => {
+    home()
+    key('m')
+    const ny = regionPath('New York')
+    expect(ny.getAttribute('tabindex')).toBe('0')
+    act(() => { fireEvent.keyDown(ny, { key: 'Enter' }) })
+    expect(within(stage()).getByRole('navigation').textContent).toContain('New York')
+  })
+
+  it('the zoomed region stays highlighted back in Chart mode; the chip clears it', () => {
+    home()
+    key('m')
+    act(() => { fireEvent.click(regionPath('New York')) })
+    key('c')
+    expect(mark('Colorado Rockies').style.opacity).toBe('0.15')
+    expect(mark('New York Yankees').style.opacity).toBe('1')
+    const caption = () => stage().querySelector('.stage-caption')?.textContent
+    expect(caption()).toMatch(/^New York: \d+ teams, average doom \d+$/)
+    fireEvent.click(screen.getByRole('button', { name: 'Clear region filter: New York' }))
+    expect(mark('Colorado Rockies').style.opacity).toBe('1')
+    expect(caption()).toBeUndefined()
+  })
+
+  it('the map legend explains the colours', () => {
+    home()
+    expect(within(stage()).getByText('Bright future')).toBeTruthy()
+    expect(within(stage()).getByText('No teams nearby')).toBeTruthy()
+  })
+})
+
+describe.each(FIXTURES)('A2: storylines compute on fixture %s', (_name, file, horizon) => {
+  const model = makeModel(dataset(file), horizon)
+  const teams = model.teams
+  const placed = teams.filter((t) => model.score(t) !== null && model.standing(t) !== null)
+  const sum = (t: (typeof teams)[number]) => model.standing(t)! + model.score(t)!
+
+  it('"Winning now, doomed later": up to 8 teams in that corner, the deepest in', () => {
+    const got = storyTeams(model, teams, 'fools-gold')
+    const corner = placed.filter((t) => model.standing(t)! >= 50 && model.score(t)! >= 50)
+    expect(got.length).toBe(Math.min(QUADRANT_TOP, corner.length))
+    expect(got.every((t) => corner.includes(t))).toBe(true)
+    const floor = Math.min(...got.map(sum))
+    expect(corner.filter((t) => !got.includes(t)).every((t) => sum(t) <= floor)).toBe(true)
+  })
+
+  it('"Losing now, better days ahead": up to 8 teams in that corner, the deepest in', () => {
+    const got = storyTeams(model, teams, 'better-days')
+    const corner = placed.filter((t) => model.standing(t)! < 50 && model.score(t)! < 50)
+    expect(got.length).toBe(Math.min(QUADRANT_TOP, corner.length))
+    const ceiling = got.length ? Math.max(...got.map(sum)) : -Infinity
+    expect(corner.filter((t) => !got.includes(t)).every((t) => sum(t) >= ceiling)).toBe(true)
+  })
+
+  it('most doomed and safest: the extreme score in every scored league', () => {
+    const leagues = new Set(teams.filter((t) => model.score(t) !== null).map((t) => t.league))
+    for (const [id, pick] of [['most-doomed', Math.max], ['safest', Math.min]] as const) {
+      const got = storyTeams(model, teams, id)
+      expect(new Set(got.map((t) => t.league))).toEqual(leagues)
+      for (const t of got) {
+        const scores = teams.filter((u) => u.league === t.league && model.score(u) !== null).map((u) => model.score(u)!)
+        expect(model.score(t)).toBe(pick(...scores))
+      }
+    }
+    expect(storyTeams(model, teams, 'by-region')).toEqual([])
+  })
+})
+
+describe('A2: storylines row', () => {
+  const chip = (name: string) => within(screen.getByRole('group', { name: 'Storylines' })).getByRole('button', { name })
+
+  it('a chip picks its mode, dims the rest, captions the stage and goes in the URL', () => {
+    home()
+    fireEvent.click(chip('Winning now, doomed later'))
+    expect(stage().dataset.view).toBe('chart')
+    expect(new URLSearchParams(window.location.search).get('story')).toBe('fools-gold')
+    expect(chip('Winning now, doomed later').getAttribute('aria-pressed')).toBe('true')
+    expect(within(stage()).getByText('Strong records now, but their outlook says the slide is coming.')).toBeTruthy()
+    const lit = shownMarks().filter((m) => m.style.opacity === '1')
+    expect(lit.length).toBe(QUADRANT_TOP)
+    expect(mark('Colorado Rockies').style.opacity).toBe('0.15') // losing now
+  })
+
+  it('clicking the active chip again restores the view you had, region zoom included', () => {
+    home()
+    key('m')
+    act(() => { fireEvent.click(regionPath('New York')) })
+    fireEvent.click(chip('Most doomed in each league'))
+    expect(stage().dataset.view).toBe('chart')
+    expect(screen.queryByRole('button', { name: 'Clear region filter: New York' })).toBeNull()
+    fireEvent.click(chip('Safest in each league')) // switching storylines keeps the view to go back to
+    fireEvent.click(chip('Safest in each league'))
+    expect(stage().dataset.view).toBe('map')
+    expect(within(stage()).getByRole('navigation').textContent).toContain('New York')
+    expect(window.location.search).not.toContain('story')
+  })
+
+  it('"Clear" restores everything too', () => {
+    home()
+    fireEvent.click(chip('Most doomed in each league'))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+    expect(shownMarks().every((m) => m.style.opacity === '1')).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull()
+  })
+
+  it('"Doom by region" opens the whole map; storyline teams come through on the map', () => {
+    home()
+    fireEvent.click(chip('Doom by region'))
+    expect(stage().dataset.view).toBe('map')
+    expect(shownMarks()).toEqual([])
+    fireEvent.click(chip('Most doomed in each league'))
+    key('m')
+    const model = makeModel(dataset('scores_real.csv'), '1yr')
+    expect(shownMarks().length).toBe(storyTeams(model, model.teams, 'most-doomed').length)
+  })
+
+  it('a shared ?story= link opens that storyline', () => {
+    window.history.replaceState(null, '', '/?story=most-doomed')
+    home()
+    expect(chip('Most doomed in each league').getAttribute('aria-pressed')).toBe('true')
+    expect(within(stage()).getByText('The single most doomed team in every scored league.')).toBeTruthy()
+  })
+})
+
+describe('A2: first-time hints', () => {
+  const hints = () => [...document.querySelectorAll<HTMLElement>('.hint')]
+  const nextTask = () => act(() => new Promise((r) => setTimeout(r, 0)))
+
+  it('the hover hint shows once, and goes on the next click', async () => {
+    home()
+    fireEvent.mouseEnter(mark('Colorado Rockies'))
+    expect(hints().map((h) => h.textContent)).toEqual(['Higher up = more doomed than its league'])
+    await nextTask()
+    act(() => { fireEvent.pointerDown(document.body) })
+    expect(hints()).toEqual([])
+    fireEvent.mouseEnter(mark('Kansas City Royals'))
+    expect(hints()).toEqual([])
+    cleanup()
+    home()
+    fireEvent.mouseEnter(mark('Colorado Rockies'))
+    expect(hints()).toEqual([]) // remembered
+  })
+
+  it('the first switch to Map explains the colour, once', async () => {
+    home()
+    key('m')
+    expect(hints().map((h) => h.dataset.hint)).toEqual(['map'])
+    await nextTask()
+    key('c')
+    key('m')
+    expect(hints()).toEqual([])
+  })
+
+  it('first card and first storyline get their hints', async () => {
+    home()
+    fireEvent.click(mark('Colorado Rockies'))
+    await act(() => new Promise((r) => setTimeout(r, 600))) // the panel's hint waits for it to slide up
+    expect(hints().map((h) => h.textContent)).toEqual(['Click another team to swap it in, or Full page for the whole story'])
+    await nextTask()
+    act(() => { fireEvent.pointerDown(document.body) })
+    key('Escape')
+    fireEvent.click(within(screen.getByRole('group', { name: 'Storylines' })).getByRole('button', { name: 'Safest in each league' }))
+    expect(hints().map((h) => h.textContent)).toEqual(['Tap the chip again to clear'])
+  })
+
+  it('never shows two at once; a hint that could not show waits for later', () => {
+    home()
+    fireEvent.mouseEnter(mark('Colorado Rockies'))
+    fireEvent.click(mark('Colorado Rockies')) // a click with no pointer-down: the hover hint is still up
+    expect(hints().map((h) => h.dataset.hint)).toEqual(['hover'])
+    expect(localStorage.getItem('doom-hint-card')).toBeNull()
+  })
+
+  it('goes by itself after 6 seconds', () => {
+    vi.useFakeTimers()
+    try {
+      home()
+      fireEvent.mouseEnter(mark('Colorado Rockies'))
+      expect(hints().length).toBe(1)
+      act(() => { vi.advanceTimersByTime(6000) })
+      expect(hints()).toEqual([])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('Help resets them', () => {
+    localStorage.setItem('doom-hint-hover', '1')
+    localStorage.setItem('doom-hint-map', '1')
+    render(<App dataset={dataset('scores_real.csv')} path="/help" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Show first-time tips again' }))
+    expect(localStorage.getItem('doom-hint-hover')).toBeNull()
+    expect(localStorage.getItem('doom-hint-map')).toBeNull()
+    expect(screen.getByText('Tips will show again.')).toBeTruthy()
+  })
+})
+
+describe('team panel (click) and team page (compare)', () => {
+  const dock = () => document.querySelector<HTMLElement>('.stage .dock:not(.closing)')
+
+  it('a click opens the panel along the bottom; the chart squeezes up once, not on every click', () => {
+    home()
+    const before = xy(mark('Colorado Rockies'))[1]
+    fireEvent.click(mark('Colorado Rockies'))
+    expect(dock()?.getAttribute('aria-label')).toBe('Colorado Rockies')
+    expect(xy(mark('Colorado Rockies'))[1]).toBeLessThan(before)
+    const other = xy(mark('Boston Red Sox'))
+    const panel = dock()
+    fireEvent.click(mark('Kansas City Royals'))
+    expect(dock()).toBe(panel) // the same panel, new contents
+    expect(dock()?.getAttribute('aria-label')).toBe('Kansas City Royals')
+    expect(xy(mark('Boston Red Sox'))).toEqual(other)
+    key('Escape')
+    expect(dock()).toBeNull()
+    expect(xy(mark('Boston Red Sox'))[1]).toBeGreaterThan(other[1])
+  })
+
+  it('the panel says why in words and links to the full page and to compare', () => {
+    home()
+    fireEvent.click(mark('Colorado Rockies'))
+    const d = within(dock()!)
+    expect(d.getByText(/is pushing their doom up the most\.$/)).toBeTruthy()
+    expect(d.getAllByRole('listitem').length).toBeGreaterThan(0)
+    expect(d.getByRole('link', { name: /Full page/ }).getAttribute('href')).toBe('/team/MLB-colorado-rockies')
+    expect(d.getByRole('link', { name: 'Compare' }).getAttribute('href')).toBe('/team/MLB-colorado-rockies?compare=1')
+  })
+
+  it('on the map, the picked team stays above the panel', () => {
+    home()
+    key('m')
+    fireEvent.click(anyMark('Edmonton Oilers'))
+    const stageH = stage().getBoundingClientRect().height || 680
+    expect(xy(anyMark('Edmonton Oilers'))[1]).toBeLessThan(stageH - 168)
+  })
+
+  it('the Why chart labels both directions', () => {
+    render(<App dataset={dataset('scores_real.csv')} path="/team/MLB-colorado-rockies" />)
+    expect(screen.getByRole('heading', { name: 'Why 96?' })).toBeTruthy()
+    expect(screen.getByText('← Pulls doom down')).toBeTruthy()
+    expect(screen.getByText('Pushes doom up →')).toBeTruthy()
+  })
+
+  it('compare adds a column, a name goes back to one team, × removes a column', () => {
+    window.history.replaceState(null, '', '/team/MLB-kansas-city-royals')
+    render(<App dataset={dataset('scores_real.csv')} path="/team/MLB-kansas-city-royals" />)
+    expect(screen.getAllByRole('article').length).toBe(1)
+    fireEvent.click(screen.getByRole('button', { name: '＋ Compare with another team' }))
+    const picker = within(screen.getByRole('group', { name: 'Add a team' }))
+    fireEvent.click(picker.getAllByRole('button').find((b) => b.textContent!.includes('Closest in their league'))!)
+    expect(screen.getAllByRole('article').length).toBe(2)
+    expect(window.location.search).toMatch(/^\?vs=MLB-/)
+    fireEvent.click(screen.getByRole('button', { name: '＋ Compare with another team' }))
+    fireEvent.click(within(screen.getByRole('group', { name: 'Add a team' })).getAllByRole('button')[0])
+    expect(screen.getAllByRole('article').length).toBe(3)
+    expect(screen.queryByRole('button', { name: '＋ Compare with another team' })).toBeNull() // three at most
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Kansas City Royals from the comparison' }))
+    expect(screen.getAllByRole('article').length).toBe(2)
+    const name = screen.getAllByRole('article')[0].getAttribute('aria-label')!
+    fireEvent.click(screen.getByRole('button', { name: `Show only ${name}` }))
+    expect(screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual([name])
+    expect(window.location.search).toBe('')
+    expect(errors).toEqual([])
+  })
+
+  it('a ?vs= link opens the comparison (unknown teams dropped) and ?compare=1 opens the picker', () => {
+    window.history.replaceState(null, '', '/team/MLB-kansas-city-royals?vs=NHL-boston-bruins,NOPE,MLB-boston-red-sox')
+    render(<App dataset={dataset('scores_real.csv')} path="/team/MLB-kansas-city-royals" />)
+    expect(screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual(['Kansas City Royals', 'Boston Bruins', 'Boston Red Sox'])
+    cleanup()
+    window.history.replaceState(null, '', '/team/MLB-kansas-city-royals?compare=1')
+    render(<App dataset={dataset('scores_real.csv')} path="/team/MLB-kansas-city-royals" />)
+    expect(screen.getByRole('group', { name: 'Add a team' })).toBeTruthy()
+  })
+
+  it('suggests the nearest score in the league, the other end of it, and a team from the same region', () => {
+    const model = makeModel(dataset('scores_real.csv'), '1yr')
+    const kc = model.byId.get('MLB-kansas-city-royals')!
+    const sug = suggestions(model, kc, [kc.id])
+    expect(sug.map((x) => x.kind)).toEqual(['closest', 'otherEnd', 'rival'])
+    expect(sug[0].team.league).toBe('MLB')
+    expect(model.score(sug[1].team)).toBe(Math.min(...model.teams.filter((t) => t.league === 'MLB' && model.score(t) !== null).map((t) => model.score(t)!)))
+    expect(sug[2].team.regionId).toBe(kc.regionId)
+    expect(new Set(sug.map((x) => x.team.id)).size).toBe(3)
+  })
+})

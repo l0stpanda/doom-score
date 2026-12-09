@@ -1,0 +1,186 @@
+{
+  "repository": "l0stpanda/doom-score",
+  "reference_commit": "e88902c59e1be65d0934edeb90f34b2a460592e4",
+  "files": [
+    {
+      "path": "LEO-DATA/website_concepts.csv",
+      "sha256": "ff17e8213c5a8bda6b19c6be8cd3a9681d4e6573f755ed767df6deb25e76fa7d",
+      "base_sha256": null
+    },
+    {
+      "path": "LEO-DATA/website_feature_spec.json",
+      "sha256": "ee633844570e3ae6352342e95853c8781ee00a4d7a4b1361d2440dc115ea3fff",
+      "base_sha256": null
+    },
+    {
+      "path": "LEO-DATA/website_input_audit.csv",
+      "sha256": "a32a2bfc9e5e629f4dc227feb90d5598a2fad763ca3963a712ac4ec22154b3f9",
+      "base_sha256": null
+    },
+    {
+      "path": "LEO-DATA/website_team_registry_reference.csv",
+      "sha256": "44f9728041c722248d583df079a819a9c3bcf469fa1b7861e16b0d30f58e557f",
+      "base_sha256": null
+    },
+    {
+      "path": "LEO-MODELS/README.md",
+      "sha256": "90580c0d7ead561b056d5277dd110c803dc405f833af77bf007e8bb1cd8cd20f",
+      "base_sha256": null
+    },
+    {
+      "path": "LEO-MODELS/build_website_exports.py",
+      "sha256": "864cd666c046ac921fa0994755fc945b994173e758baaaf52b994a1b113f5b40",
+      "base_sha256": null
+    },
+    {
+      "path": "LEO-MODELS/exports/backtest_by_year.csv",
+      "sha256": "d7b1095b54c234482dd82ccfb305b718fe57b19a04acec91812bb80e1e43e40e",
+      "base_sha256": null
+    },
+    {
+      "path": "LEO-MODELS/exports/backtest_summary.csv",
+      "sha256": "1c0128a0282e06b7b51235dccb9379a967b020d47f90c7564174806bb88fd2da",
+      "base_sha256": null
+    },
+    {
+      "path": "LEO-MODELS/exports/comparables_current.csv",
+      "sha256": "90e20d9203fcc59cc20fbb9a5ad190dd0e0f97156c0ca0f4890ed1f3f30a3133",
+      "base_sha256": null
+    },
+    {
+      "path": "LEO-MODELS/exports/doom_scores_nba_nfl_current.csv",
+      "sha256": "53d9d74a400ce7add7b17b6c91587bc6c208b0cf1bac579aaf624edc8e9ad8de",
+      "base_sha256": null
+    },
+    {
+      "path": "LEO-MODELS/exports/doom_scores_nba_nfl_history.csv",
+      "sha256": "8e4a9bf7b38f9ab402153bad4cc0b1f0d7992a896d5df8169a7d5a4134e14afd",
+      "base_sha256": null
+    },
+    {
+      "path": "LEO-MODELS/exports/feature_contributions_long.csv",
+      "sha256": "9da657da66db98b177877e070f92bc156cbf2b141587830aecfe0ec7c4c44b3c",
+      "base_sha256": null
+    },
+    {
+      "path": "LEO-MODELS/exports/model_cutoff_audit.csv",
+      "sha256": "7961a75197d7a7703673641012ce87d5df8640aa1ec5a7f25fff9cd4a77b17f0",
+      "base_sha256": null
+    },
+    {
+      "path": "LEO-MODELS/exports/previous_risk_validation_scorecard.csv",
+      "sha256": "399e5b5d6e36de770c85564420ca6309bce8f0b62be06ef9defc9e7c809794c1",
+      "base_sha256": null
+    },
+    {
+      "path": "LEO-MODELS/exports/team_profile_current.csv",
+      "sha256": "a621b4508c148b3ef5650b5773803e5a2e001207077fffea1be56b32ead4eb59",
+      "base_sha256": null
+    },
+    {
+      "path": "LEO-MODELS/exports/validated_live_risk_nba_nfl.csv",
+      "sha256": "06a33b805f62d9a40c7d52fbe27f9ac1e531beef76dce104ba74ff1de9d77037",
+      "base_sha256": null
+    },
+    {
+      "path": "LEO-MODELS/model_protocol.json",
+      "sha256": "dbef999b3fdf70680cadfb801bf3a89f60a053888a6ea230181af2717d565d88",
+      "base_sha256": null
+    },
+    {
+      "path": "LEO-MODELS/models/nba_1yr_model.json",
+      "sha256": "d903bb465f33509a72be2631294e7b569a01d1020b72ac7e33e65ea2d9911b9a",
+      "base_sha256": null
+    },
+    {
+      "path": "LEO-MODELS/models/nba_3yr_model.json",
+      "sha256": "7c9bfaeadf54d5fdbdae0a391aa472f8f34bb83975b798471a09763ee0fa3719",
+      "base_sha256": null
+    },
+    {
+      "path": "LEO-MODELS/models/nfl_1yr_model.json",
+      "sha256": "97fd9ab55b30d0676cbdb6b641da161413cf3e6702b1227c272135bbaee96854",
+      "base_sha256": null
+    },
+    {
+      "path": "LEO-MODELS/models/nfl_3yr_model.json",
+      "sha256": "9f48f5d20e615915114c85bf07cf8026e675ffcc32f5fb9c29759db7a8e5d9b9",
+      "base_sha256": null
+    },
+    {
+      "path": "LEO-MODELS/nba_nfl_website_model.ipynb",
+      "sha256": "746c55af26e6bd7981692898c38dfc2c09d3d84b09fab928e7c127c2fa61f844",
+      "base_sha256": null
+    },
+    {
+      "path": "LEO-MODELS/requirements.txt",
+      "sha256": "793a0113485895f80a042161219561e5d3646267d60eb27e9409913450a60dac",
+      "base_sha256": null
+    },
+    {
+      "path": "LEO-MODELS/verification.json",
+      "sha256": "7c8225826255030ce7816ced2f97490cf390650d2162b0abd57979f2fca15615",
+      "base_sha256": null
+    },
+    {
+      "path": "LEO-MODELS/verify_website_exports.py",
+      "sha256": "cfff1aca19d202b1187724408767196ba19015479dfb460621fe456920f147c9",
+      "base_sha256": null
+    },
+    {
+      "path": "web/scripts/sync-data.mjs",
+      "sha256": "f3ac17c121f8fc06712fb19bb44638fdd5b0b108c73435190210088810bc919a",
+      "base_sha256": "cd37b418f427bb37aeaeaf3bf37b15e16eb3b96326be565661a6c4049d44bdd9"
+    },
+    {
+      "path": "web/src/model.ts",
+      "sha256": "a80051d21fdd39c951d8069618db1205240f5ceb14e33f96bf694f3f0f261370",
+      "base_sha256": "640f47793464751df8db8fe3c8e40a39d716ea947ad5681891db3e2c073d084d"
+    },
+    {
+      "path": "web/src/components/TeamPage.tsx",
+      "sha256": "3f5876234b37b9fd79391cda56e9cce4f98c14fd7d22a47997437fe07061a51f",
+      "base_sha256": "5a54740cf76c719b88ee07a748c2bf4619d0c9441c6fce237ab2707b58d67334"
+    },
+    {
+      "path": "web/src/components/Pillars.tsx",
+      "sha256": "57845aa7bf1e92a3423046b989ec156bb83df1f48086f836011820b43ad73484",
+      "base_sha256": "ca1da08c333f5ac3a42c46b1c10b407fe6a84ac2ee00e34ef1791ece20fff5db"
+    },
+    {
+      "path": "web/src/App.tsx",
+      "sha256": "ea681bba02e49f5edf54eb7d433ef428d261bce8f94a57931d83f6bc9a2df4f4",
+      "base_sha256": "93b193bffab16a0029d1c80f2800bae184f16c4e7c02b5cb0b0c9e1cd97079ed"
+    },
+    {
+      "path": "web/src/config.ts",
+      "sha256": "0c23d9778c5fc4a9f4d705b0000e3d0f5a170faa662b7d68ae93573e106c1c54",
+      "base_sha256": "57991dd149930fc6ad2e1d145aebfe95360e4bb7dd7461ae475023d6d840bb18"
+    },
+    {
+      "path": "web/src/store.ts",
+      "sha256": "29e26a122af503860a153a236744ddbe191299c9a23fdd99d89eb46a02014833",
+      "base_sha256": "c4bf2601622f55bbb6ba3efa59721f452d481014cd3733b198be1dfdffdf10fb"
+    },
+    {
+      "path": "web/src/StoreProvider.tsx",
+      "sha256": "fc7497866dbb32015a1d9c6c8c6eb651f2a4990e3a4163b97abd0786f20e1751",
+      "base_sha256": "f7969f0a7e6e7567336e22f8051ccb30790a40a5d6d7161cba966a57b74cb5b2"
+    },
+    {
+      "path": "web/src/index.css",
+      "sha256": "329ce960dbce077b152269d0f22d2f048d66e6ceeb46e9da02c2e44784b71932",
+      "base_sha256": "d19fa1b37279577d4e8ee0e324f28722e410a46226d214ecde09d98c5192c2d8"
+    },
+    {
+      "path": "web/test/app.test.tsx",
+      "sha256": "e3440a3be390fb4ce3ee88b71b84ceed1371651fb0e00e1fc189008381fd587e",
+      "base_sha256": "dd807e7c54dd0fcda596a0ae54c3cd3fbf9ecd279df2fcc9d4e78c149e3b67d7"
+    },
+    {
+      "path": "web/test/nba-nfl-integration.test.tsx",
+      "sha256": "b33dd9fd243d29daa274501675cd4e961bbe5b9d0ebbff84734a8d9687cce4fd",
+      "base_sha256": null
+    }
+  ]
+}
