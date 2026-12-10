@@ -112,9 +112,11 @@ function TeamColumn({ team, n, onRemove, onFocus, contributionLimit, magnified, 
       ) : (
         <>
           <section className="tp-sec">
-            {s3 !== null && model.horizon !== '3yr' ? (
+            {s3 !== null ? (
               <>
                 <h2>{copy.threeHeading}</h2>
+                {model.forecastWindow(team, '3yr') && <p className="forecast-context">{model.forecastWindow(team, '3yr')}</p>}
+                <p className="muted">Average outlook across these three seasons.</p>
                 <p className="tp-stat">{s3}</p>
                 {range && (
                   <div className="range" aria-label={copy.likelyRange(range[0], range[1])}>

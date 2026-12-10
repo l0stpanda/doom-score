@@ -52,4 +52,33 @@ describe('How it works and Doom Score explanation', () => {
     expect(model.forecastWindow(model.byId.get('NBA-demo')!)).toBe('2026–27 through 2028–29')
     expect(model.forecastWindow(model.byId.get('WNBA-demo')!,'1yr')).toBe('2027')
   })
+
+  it.each([
+    ['NBA','2026-27','2026–27 through 2028–29'],
+    ['NFL','2026','2026 through 2028'],
+    ['MLB','2027','2027 through 2029'],
+    ['NHL','2026-27','2026–27 through 2028–29'],
+  ])('shows the actual three-season window for %s', (league, season, window) => {
+    const data = parseDataset({scores:`league,team_id,team_name,season,doom_score_1yr,doom_score_3yr\n${league},A,Example Team,${season},70,60\n`})
+    render(<App dataset={data} path="/team/A" />)
+    const section = screen.getByRole('heading',{name:'Three-season outlook',exact:true}).closest('section')!
+    expect(within(section).getByText(window)).toBeTruthy()
+    expect(within(section).getByText('Average outlook across these three seasons.')).toBeTruthy()
+    expect(within(section).getByText('60')).toBeTruthy()
+    expect(screen.queryByRole('heading',{name:'Three seasons out'})).toBeNull()
+  })
+
+  it('does not show a made-up range of years for a league without a three-season forecast', () => {
+    render(<App dataset={dataset()} path="/team/WNBA-demo" />)
+    const section = screen.getByRole('heading',{name:'Three-season outlook',exact:true}).closest('section')!
+    expect(section.textContent).toContain('No three-season outlook for this league yet.')
+    expect(section.querySelector('.forecast-context')).toBeNull()
+  })
+
+  it('keeps an available three-season section when viewing the three-season model', () => {
+    render(<App dataset={dataset()} horizon="3yr" path="/team/NBA-demo" />)
+    const section = screen.getByRole('heading',{name:'Three-season outlook',exact:true}).closest('section')!
+    expect(within(section).getByText('2026–27 through 2028–29')).toBeTruthy()
+    expect(within(section).queryByText('No three-season outlook for this league yet.')).toBeNull()
+  })
 })

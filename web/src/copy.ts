@@ -102,7 +102,7 @@ export const copy = {
   nextDoomLabel: (score: number | null) => (score === null ? 'Next season doom not known' : `Next season doom ${score}`),
   noSimilar: 'No similar past teams found yet.',
   notEnoughData: (league: string) => `There’s not enough data for this yet: the ${league} is only a few seasons old.`,
-  threeHeading: 'Three seasons out',
+  threeHeading: 'Three-season outlook',
   likelyRange: (lo: number, hi: number) => `Likely between ${lo} and ${hi}`,
   recentSeasonHeading: 'Most recent season',
   winRate: (winPct: number) => `${winPct.toFixed(3).replace(/^0/, '')} win rate`,

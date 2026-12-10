@@ -106,7 +106,7 @@ describe('data rules', () => {
 
   it('a PWHL team page says there is not enough data for the outlook, track record and similar teams', () => {
     render(<App dataset={dataset('scores_real.csv')} path="/team/PWHL-HAM" />)
-    for (const h of ['Three seasons out', 'Have we been right about them?', 'Teams that looked like this']) {
+    for (const h of ['Three-season outlook', 'Have we been right about them?', 'Teams that looked like this']) {
       const sec = screen.getByRole('heading', { name: h }).closest('section')!
       expect(sec.textContent).toContain('There’s not enough data for this yet')
     }
