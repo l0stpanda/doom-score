@@ -12,6 +12,7 @@ import { TeamMark } from './marks'
 import { WhyBars } from './Pillars'
 import { Search } from './Search'
 import { TrackRecord } from './TrackRecord'
+import { magnifiedContributionLimit, smallerContributionLimit, smallContributionSummary, STANDARD_CONTRIBUTION_LIMIT } from '../contributionScale'
 
 /** The teams the URL asks for: the path's team, then ?vs= (known teams only, no repeats, at most three). */
 function idsFrom(model: Model, first: string, search: string): string[] {
@@ -43,7 +44,10 @@ function Verdict({ team }: { team: Team }) {
   )
 }
 
-function TeamColumn({ team, n, onRemove, onFocus }: { team: Team; n: number; onRemove: () => void; onFocus: () => void }) {
+function TeamColumn({ team, n, onRemove, onFocus, contributionLimit, magnified, canMagnify, onToggleMagnify, smallerLimit }: {
+  team: Team; n: number; onRemove: () => void; onFocus: () => void;
+  contributionLimit: number; magnified: boolean; canMagnify: boolean; onToggleMagnify: () => void; smallerLimit: number
+}) {
   const { model } = useStore()
   const s = model.score(team)
   const win = model.winPct(team)
@@ -78,8 +82,8 @@ function TeamColumn({ team, n, onRemove, onFocus }: { team: Team; n: number; onR
         {s !== null && (
           <>
             <h2>{copy.whyHeading(s)}</h2>
-            {top.length > 0 && <p className="tp-line">{copy.why(top[0].pillar, top[0].value > 0)}</p>}
-            <WhyBars team={team} />
+            {top.length > 0 && <p className="tp-line">{smallContributionSummary(model, team) ?? copy.why(top[0].pillar, top[0].value > 0)}</p>}
+            <WhyBars team={team} limit={contributionLimit} magnified={magnified} canMagnify={canMagnify} onToggle={onToggleMagnify} comparing={n > 1} smallerLimit={smallerLimit} />
           </>
         )}
       </section>
@@ -201,6 +205,7 @@ export function TeamPage({ id }: { id: string }) {
   const { model } = useStore()
   const [ids, setIds] = useState(() => idsFrom(model, id, window.location.search))
   const [picking, setPicking] = useState(() => new URLSearchParams(window.location.search).has('compare'))
+  const [magnify, setMagnify] = useState(false)
   // back / forward between one team and a comparison
   useEffect(() => {
     const onPop = () => {
@@ -212,6 +217,11 @@ export function TeamPage({ id }: { id: string }) {
   }, [model])
 
   const teams = ids.map((x) => model.byId.get(x)!).filter(Boolean)
+  const zoomLimit = magnifiedContributionLimit(model, teams)
+  const canMagnify = zoomLimit < STANDARD_CONTRIBUTION_LIMIT
+  const magnified = magnify && canMagnify
+  const contributionLimit = magnified ? zoomLimit : STANDARD_CONTRIBUTION_LIMIT
+  const smallerLimit = smallerContributionLimit(model, teams)
   if (teams.length === 0) return <main className="team-page"><p>{copy.notScored}</p></main>
 
   const show = (next: string[], push: boolean) => {
@@ -237,6 +247,8 @@ export function TeamPage({ id }: { id: string }) {
       <div className="tp-cols" style={{ gridTemplateColumns: `repeat(${teams.length}, minmax(0, 1fr))` }}>
         {teams.map((t) => (
           <TeamColumn key={t.id} team={t} n={teams.length}
+            contributionLimit={contributionLimit} magnified={magnified} canMagnify={canMagnify} smallerLimit={smallerLimit}
+            onToggleMagnify={() => setMagnify(!magnified)}
             onRemove={() => show(ids.filter((x) => x !== t.id), true)}
             onFocus={() => show([t.id], true)} />
         ))}
