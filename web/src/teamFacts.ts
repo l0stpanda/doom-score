@@ -8,6 +8,16 @@ export interface Reason {
   value: number // > 0 pushes doom up, < 0 pulls it down
 }
 
+/** Explicit outcome season for MLB/NHL comparables, whose outcomes follow the profile season. */
+export function followingSeasonLabel(season: string): string | null {
+  const match = season.match(/^(\d{4})(?:[-–](\d{2}|\d{4}))?$/)
+  if (!match) return null
+  const year = Number(match[1])
+  if (!match[2]) return String(year + 1)
+  if (Number(match[2]) !== (match[2].length === 2 ? (year + 1) % 100 : year + 1)) return null
+  return `${year + 1}–${String(year + 2).slice(-2)}`
+}
+
 /** The pillars that move the score, biggest first (pillars with no value left out). */
 export function reasons(model: Model, team: Team): Reason[] {
   return model

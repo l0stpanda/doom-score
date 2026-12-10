@@ -94,6 +94,7 @@ export const copy = {
   noTrack: 'No past seasons to check yet.',
   similarHeading: 'Teams that looked like this',
   similarCaption: 'What happened the next season: their record, and their doom score',
+  followingSeasonSimilarCaption: 'How these similar teams performed in the following season.',
   forecastSeasonSimilarCaption: 'How these similar teams finished their forecast season: their record and observed Doom Score.',
   forecastSeasonRecordLabel: (winPct: number | null) => (winPct === null ? 'Forecast season record not known' : `Forecast season win rate ${winPct.toFixed(3).replace(/^0/, '')}`),
   forecastSeasonDoomLabel: (score: number | null) => (score === null ? 'Forecast season observed Doom Score not known' : `Forecast season observed Doom Score ${score}`),

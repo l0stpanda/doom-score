@@ -114,11 +114,13 @@ describe('data rules', () => {
 
   it('teams that looked like this show their record the next season, beside their doom', () => {
     render(<App dataset={dataset('scores_real.csv')} path="/team/MLB-arizona-diamondbacks" />)
-    const sox = screen.getByText('Chicago White Sox, 2010').closest('li')!
+    const sox = screen.getByText('Chicago White Sox').closest('li')!
+    expect(sox.textContent).toContain('Similar team in 2010')
+    expect(sox.textContent).toContain('2011 outcome:')
     expect(sox.querySelector('.sim-record')!.textContent).toBe('.488 win rate') // the 2011 White Sox: 79-83
-    expect(sox.querySelector('.sim-doom')!.textContent).toBe('59')
+    expect(sox.querySelector('.sim-doom strong')!.textContent).toBe('59')
     // older than the history file (it starts in 2008): the record comes from the model data
-    const padres = screen.getByText('San Diego Padres, 2006').closest('li')!
+    const padres = screen.getByText('San Diego Padres').closest('li')!
     expect(padres.querySelector('.sim-record')!.textContent).toBe('.546 win rate')
   })
 

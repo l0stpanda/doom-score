@@ -7,7 +7,7 @@ import { LEAGUE_NOTES, MARK, NOT_ENOUGH_DATA } from '../config'
 import { copy } from '../copy'
 import type { Model, Team } from '../model'
 import { useStore } from '../store'
-import { MAX_COMPARE, reasons, suggestions } from '../teamFacts'
+import { followingSeasonLabel, MAX_COMPARE, reasons, suggestions } from '../teamFacts'
 import { TeamMark } from './marks'
 import { WhyBars } from './Pillars'
 import { Search } from './Search'
@@ -58,6 +58,7 @@ function TeamColumn({ team, n, onRemove, onFocus, contributionLimit, magnified, 
   const top = reasons(model, team)
   const similar = model.comparablesOf(team).slice(0, 3)
   const sameSeasonComparables = ['NBA', 'NFL'].includes(team.league)
+  const followingSeasonComparables = ['MLB', 'NHL'].includes(team.league)
   const thin = NOT_ENOUGH_DATA.has(team.league) // too new a league for the sections below the record
   return (
     <article className="tp-col" aria-label={team.name}>
@@ -150,15 +151,16 @@ function TeamColumn({ team, n, onRemove, onFocus, contributionLimit, magnified, 
                   <p className="muted">{copy.noSimilar}</p>
                 ) : (
                   <>
-                    <p className="muted">{sameSeasonComparables ? copy.forecastSeasonSimilarCaption : copy.similarCaption}</p>
+                    <p className="muted">{sameSeasonComparables ? copy.forecastSeasonSimilarCaption : followingSeasonComparables ? copy.followingSeasonSimilarCaption : copy.similarCaption}</p>
                     <ul className="tp-similar">
                       {similar.map((c) => (
-                        <li key={c.rank}>
-                          <span className="sim-team">{c.team}, {c.season}</span>
-                          <span className="sim-record" aria-label={(sameSeasonComparables ? copy.forecastSeasonRecordLabel : copy.nextRecordLabel)(c.nextWinPct)}>
-                            {c.nextWinPct === null ? '–' : copy.winRate(c.nextWinPct)}
-                          </span>
-                          <strong className="sim-doom" aria-label={(sameSeasonComparables ? copy.forecastSeasonDoomLabel : copy.nextDoomLabel)(c.actual)}>{c.actual ?? '–'}</strong>
+                        <li key={c.rank} className="sim-timeline">
+                          <div className="sim-team"><strong>{c.team}</strong><span className="muted sim-profile-season">Similar team in {c.season.replace('-', '–')}</span></div>
+                          <div className="sim-outcome">
+                            <span className="sim-outcome-season">{sameSeasonComparables ? c.season.replace('-', '–') : followingSeasonComparables ? followingSeasonLabel(c.season) ?? 'Following season' : 'Forecast'} outcome:</span>
+                            <span className="sim-record" aria-label={(sameSeasonComparables ? copy.forecastSeasonRecordLabel : copy.nextRecordLabel)(c.nextWinPct)}>{c.nextWinPct === null ? 'Win rate unavailable' : copy.winRate(c.nextWinPct)}</span>
+                            <span className="sim-doom" aria-label={(sameSeasonComparables ? copy.forecastSeasonDoomLabel : copy.nextDoomLabel)(c.actual)}>Observed Doom Score <strong>{c.actual ?? 'unavailable'}</strong></span>
+                          </div>
                         </li>
                       ))}
                     </ul>
