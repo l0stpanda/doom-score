@@ -2,7 +2,7 @@
 // past calls turned out, and teams that looked like this. "＋ Compare" adds up to two more teams (?vs=a,b): the page
 // keeps the same sections and splits each into side-by-side columns (each team an <article>; CSS subgrid keeps the
 // sections level across columns). Removing teams down to one, or clicking a team's name, goes back to one team.
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { LEAGUE_NOTES, MARK, NOT_ENOUGH_DATA } from '../config'
 import { copy } from '../copy'
 import type { Model, Team } from '../model'
@@ -61,7 +61,7 @@ function TeamColumn({ team, n, onRemove, onFocus, contributionLimit, magnified, 
   const followingSeasonComparables = ['MLB', 'NHL'].includes(team.league)
   const thin = NOT_ENOUGH_DATA.has(team.league) // too new a league for the sections below the record
   return (
-    <article className="tp-col" aria-label={team.name}>
+    <article className="tp-col" id={`comparison-${team.id}`} aria-label={team.name}>
       <header className="tp-head">
         <TeamMark team={team} size={n === 1 ? MARK.header + 24 : MARK.header} />
         <div>
@@ -249,7 +249,11 @@ export function TeamPage({ id }: { id: string }) {
         )}
       </div>
       {picking && canAdd && <ComparePicker team={teams[0]} ids={ids} onPick={add} onClose={() => setPicking(false)} />}
-      <div className="tp-cols" style={{ gridTemplateColumns: `repeat(${teams.length}, minmax(0, 1fr))` }}>
+      {teams.length > 1 && <nav className="comparison-jump" aria-label="Jump to a compared team">
+        <span className="muted">Jump to team</span>
+        <div className="comparison-jump-links">{teams.map((team) => <a key={team.id} className="chip" href={`#comparison-${team.id}`}>{team.name}</a>)}</div>
+      </nav>}
+      <div className="tp-cols" style={{ '--team-count': teams.length } as CSSProperties}>
         {teams.map((t) => (
           <TeamColumn key={t.id} team={t} n={teams.length}
             contributionLimit={contributionLimit} magnified={magnified} canMagnify={canMagnify} smallerLimit={smallerLimit}

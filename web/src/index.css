@@ -407,8 +407,9 @@ main.home[data-view='map'] { --row-h: 0px; } /* the storyline row is Chart mode 
   border: 1px solid var(--rule); border-radius: 12px; }
 .tp-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .tp-suggest .chip { display: inline-flex; align-items: center; gap: 6px; }
-.tp-cols { display: grid; gap: 0 32px; grid-template-rows: repeat(8, auto); }
+.tp-cols { display: grid; gap: 0 32px; grid-template-columns: repeat(var(--team-count), minmax(0, 1fr)); grid-template-rows: repeat(8, auto); }
 .tp-col { display: grid; grid-row: span 8; grid-template-rows: subgrid; gap: 0; }
+.comparison-jump { display: none; }
 .tp-col .tp-head { position: relative; padding-bottom: 20px; border-bottom: 1px solid var(--rule); }
 .team-page[data-n='1'] .tp-head h1 { font-size: 48px; }
 .tp-name { font: inherit; padding: 0; text-align: left; }
@@ -451,4 +452,22 @@ main.home[data-view='map'] { --row-h: 0px; } /* the storyline row is Chart mode 
 .smaller-effects-detail { margin-top: 14px; padding: 16px; border: 1px solid var(--neutral); border-radius: 8px; }
 .smaller-effects-detail h3 { margin: 0 0 10px; font-size: 17px; }
 .detail-scale { font-size: 12px; line-height: 1.45; }
+/* Preserve readable chart widths instead of compressing two or three team columns. */
+@media (max-width: 760px) {
+  .team-page[data-n='2'] .tp-cols { display: block; }
+  .team-page[data-n='2'] .tp-col { display: block; min-width: 0; margin-bottom: 40px; scroll-margin-top: calc(var(--header-h, 85px) + 140px); }
+  .team-page[data-n='2'] .comparison-jump { display: block; }
+}
+@media (max-width: 1100px) {
+  .team-page[data-n='3'] .tp-cols { display: block; }
+  .team-page[data-n='3'] .tp-col { display: block; min-width: 0; margin-bottom: 40px; scroll-margin-top: calc(var(--header-h, 85px) + 140px); }
+  .team-page[data-n='3'] .comparison-jump { display: block; }
+}
+.comparison-jump { position: sticky; top: var(--header-h, 85px); z-index: 5; background: var(--ground); padding: 8px 0 12px; margin-bottom: 20px; border-bottom: 1px solid var(--rule); font-size: 12px; }
+.comparison-jump-links { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0 4px; }
+.comparison-jump-links a { flex: 0 0 auto; white-space: nowrap; text-decoration: none; }
+@media (max-width: 760px) {
+  .team-page:not([data-n='1']) .tp-head { padding-right: 36px; }
+  .contribution-bars .pillar-row, .contribution-bars .pillar-axis { grid-template-columns: 100px minmax(0, 1fr) 70px; }
+}
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
