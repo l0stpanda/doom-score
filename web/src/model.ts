@@ -107,7 +107,11 @@ export function makeModel(ds: Dataset, horizon: Horizon) {
   }
 
   const score = (t: Team): number | null => asNum(t.row?.[`doom_score_${horizon}`])
-  const standing = (t: Team): number | null => asNum(t.row?.recent_standing_pct) ?? asNum(t.row?.standing_pct)
+  // Expansion placeholders belong at the origin, not at an imputed league standing.
+  // Keep the observed win rate missing: x=0 does not mean they lost every game.
+  const noPwhlRecord = (t: Team) => t.league === 'PWHL' && t.expansion &&
+    asNum(t.row?.recent_win_pct) === null && asNum(t.row?.last_season_win_pct) === null
+  const standing = (t: Team): number | null => noPwhlRecord(t) ? 0 : asNum(t.row?.recent_standing_pct) ?? asNum(t.row?.standing_pct)
   const pillarValues = (t: Team, prefix: string): [Pillar, number | null][] =>
     PILLARS.map((p) => [p, asNum(t.row?.[`${prefix}${p}`])])
   const drives = (t: Team) => pillarValues(t, `drive_${horizon}_`)
@@ -129,6 +133,7 @@ export function makeModel(ds: Dataset, horizon: Horizon) {
     ? asNum(t.row.recent_win_pct) : asNum(t.row?.last_season_win_pct)
   const recordMetric = (_t: Team) => 'win rate'
   const recordContext = (t: Team): string => {
+    if (noPwhlRecord(t)) return 'No observed season record · Chart x = 0 is a placeholder'
     const kind = asStr(t.row?.recent_record_kind) ?? (t.row?.record_as_of ? 'current' : t.expansion ? 'estimated' : 'completed')
     const season = asStr(t.row?.recent_record_season)
     const date = asStr(t.row?.recent_record_as_of) ?? asStr(t.row?.record_as_of)
@@ -168,7 +173,7 @@ export function makeModel(ds: Dataset, horizon: Horizon) {
   const quadrant = (t: Team): QuadrantKey | null => {
     const s = score(t)
     const x = standing(t)
-    if (s === null || x === null) return null
+    if (s === null || x === null || noPwhlRecord(t)) return null
     if (s >= 50) return x >= 50 ? 'cliff' : 'doomedNow'
     return x >= 50 ? 'contender' : 'rising'
   }

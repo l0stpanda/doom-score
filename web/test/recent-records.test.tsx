@@ -52,7 +52,7 @@ describe('most recent available season records', () => {
     expect(model.recordContext(model.byId.get('PWHL-test')!)).toBe('2025-26 · Latest completed season')
     const expansion = model.byId.get('PWHL-new')!
     expect(model.winPct(expansion)).toBeNull()
-    expect(model.recordContext(expansion)).toBe('Estimated record; no observed season yet')
+    expect(model.recordContext(expansion)).toBe('No observed season record · Chart x = 0 is a placeholder')
   })
 
   it('refuses to silently present an older record as current when a required snapshot is missing', () => {

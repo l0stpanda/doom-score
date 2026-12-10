@@ -510,7 +510,7 @@ describe.each(FIXTURES)('A2: storylines compute on fixture %s', (_name, file, ho
 
   it('"Losing now, better days ahead": up to 8 teams in that corner, the deepest in', () => {
     const got = storyTeams(model, teams, 'better-days')
-    const corner = placed.filter((t) => model.standing(t)! < 50 && model.score(t)! < 50)
+    const corner = placed.filter((t) => model.standing(t)! < 50 && model.score(t)! < 50 && model.quadrant(t) !== null)
     expect(got.length).toBe(Math.min(QUADRANT_TOP, corner.length))
     const ceiling = got.length ? Math.max(...got.map(sum)) : -Infinity
     expect(corner.filter((t) => !got.includes(t)).every((t) => sum(t) >= ceiling)).toBe(true)
@@ -540,7 +540,8 @@ describe('A2: storylines row', () => {
     expect(chip('Winning now, doomed later').getAttribute('aria-pressed')).toBe('true')
     expect(within(stage()).getByText('Strong records now, but their outlook says the slide is coming.')).toBeTruthy()
     const lit = shownMarks().filter((m) => m.style.opacity === '1')
-    expect(lit.length).toBe(QUADRANT_TOP)
+    const model = makeModel(dataset('scores_real.csv'), '1yr')
+    expect(lit.length).toBe(Math.min(QUADRANT_TOP, model.teams.filter((t) => model.quadrant(t) === 'cliff').length))
     expect(mark('Colorado Rockies').style.opacity).toBe('0.15') // losing now
   })
 

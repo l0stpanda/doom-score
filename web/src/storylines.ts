@@ -30,13 +30,13 @@ export function storyTeams(model: Model, teams: Team[], id: StoryId): Team[] {
   switch (id) {
     case 'fools-gold':
       return placed
-        .filter((d) => d.x >= 50 && d.y >= 50)
+        .filter((d) => model.quadrant(d.t) === 'cliff')
         .sort((a, b) => b.x + b.y - (a.x + a.y) || byName(a, b))
         .slice(0, QUADRANT_TOP)
         .map((d) => d.t)
     case 'better-days':
       return placed
-        .filter((d) => d.x < 50 && d.y < 50)
+        .filter((d) => model.quadrant(d.t) === 'rising')
         .sort((a, b) => a.x + a.y - (b.x + b.y) || byName(a, b))
         .slice(0, QUADRANT_TOP)
         .map((d) => d.t)

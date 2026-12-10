@@ -111,26 +111,28 @@ export const CHART_OVERLAP = 0.12
  * apart). Marks stay inside the plot. A mark that ends up off its true spot keeps that as an anchor, for the leader
  * line and dot that show where it really is.
  */
-function declutter(ids: string[], pos: Map<string, Pos>, truth: Map<string, [number, number]>, size: number, plot: Layout['plot']) {
+function declutter(ids: string[], pos: Map<string, Pos>, truth: Map<string, [number, number]>, size: number, plot: Layout['plot'], fixedX = new Set<string>()) {
   const need = size * (1 - CHART_OVERLAP)
-  const start = ids.map((id) => [pos.get(id)!.x, pos.get(id)!.y])
+  const start = ids.map((id) => [fixedX.has(id) ? truth.get(id)![0] : pos.get(id)!.x, pos.get(id)!.y])
   const p = start.map((q) => [...q])
   for (let it = 0; it < 300; it++) {
     let moved = false
     for (let i = 0; i < p.length; i++)
       for (let j = i + 1; j < p.length; j++) {
+        const bothFixed = fixedX.has(ids[i]) && fixedX.has(ids[j])
+        const pairNeed = bothFixed ? size : need
         let dx = p[j][0] - p[i][0]
         let dy = p[j][1] - p[i][1]
         let d = Math.hypot(dx, dy)
-        if (d >= need) continue
+        if (d >= pairNeed) continue
         if (d < 0.01) {
           // the same spot: part them along a fixed direction per pair, so the layout is the same on every render
           const a = (i * 2.399 + j) % (2 * Math.PI)
-          dx = Math.cos(a)
-          dy = Math.sin(a)
+          dx = bothFixed ? 0 : Math.cos(a)
+          dy = bothFixed ? 1 : Math.sin(a)
           d = 1
         }
-        const push = (need - d) / 2 + 0.01
+        const push = (pairNeed - d) / 2 + 0.01
         p[i][0] -= (dx / d) * push
         p[i][1] -= (dy / d) * push
         p[j][0] += (dx / d) * push
@@ -142,8 +144,8 @@ function declutter(ids: string[], pos: Map<string, Pos>, truth: Map<string, [num
         q[0] += (start[i][0] - q[0]) * 0.05
         q[1] += (start[i][1] - q[1]) * 0.05
       })
-    for (const q of p) {
-      q[0] = Math.min(Math.max(q[0], plot.l), plot.r)
+    for (const [i, q] of p.entries()) {
+      q[0] = fixedX.has(ids[i]) ? truth.get(ids[i])![0] : Math.min(Math.max(q[0], plot.l), plot.r)
       q[1] = Math.min(Math.max(q[1], plot.t), plot.b)
     }
     if (!moved && it >= 150) break
@@ -175,7 +177,9 @@ export function chartLayout(model: Model, teams: Team[], W: number, H: number, s
     const ids = placed.filter((t) => t.expansion && t.league === lg).map((t) => t.id)
     toPos(fan(ids, pts, size, size + GAP).filter((c) => c.g.length > 1), pos)
   }
-  declutter(placed.map((t) => t.id), pos, pts, size, plot)
+  // New PWHL teams without a record stay on the x=0 rail; separate overlapping logos vertically.
+  const fixedX = new Set(placed.filter((t) => t.league === 'PWHL' && t.expansion && model.winPct(t) === null).map((t) => t.id))
+  declutter(placed.map((t) => t.id), pos, pts, size, plot, fixedX)
   return { pos, plot, row: placeRow(rest, pos, W, H, size, 16, 'notScored') }
 }
 

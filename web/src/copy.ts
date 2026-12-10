@@ -12,7 +12,7 @@ export const copy = {
   na: 'n/a',
   notScored: 'Not scored yet',
   noThreeSeason: 'No three-season outlook for this league yet.',
-  expansion: 'Estimated record',
+  expansion: 'Expansion team',
   rangeCaption: 'Likely range',
   historyCaption: 'Dots: what happened',
   demo: 'Demo data, not a real score',
