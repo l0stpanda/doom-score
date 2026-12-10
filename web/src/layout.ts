@@ -222,6 +222,13 @@ export function frameCamera(W: number, H: number, rowHeight: number, inset: numb
   if (inset <= 0) return WHOLE_MAP
   const [[, y0], [, y1]] = geoPath(mapProjection(W, H, rowHeight)).bounds(CROP)
   const bottom = H - rowHeight - inset - 16
+  if (W <= 1100) {
+    // A tall mobile preview can cover the original vertically centered map.
+    // Fit the map into the remaining top strip rather than anchoring its old top edge.
+    const top = 16
+    const k = Math.min(1, Math.max(0.05, (bottom - top) / (y1 - y0)))
+    return {k: +k.toFixed(3), x: Math.round((W / 2) * (1 - k)), y: Math.round(top - y0 * k)}
+  }
   if (y1 <= bottom) return WHOLE_MAP
   const k = Math.max(0.4, (bottom - y0) / (y1 - y0))
   return { k: +k.toFixed(3), x: Math.round((W / 2) * (1 - k)), y: Math.round(y0 * (1 - k)) }

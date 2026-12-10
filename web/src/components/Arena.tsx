@@ -14,7 +14,7 @@
 // the map the matches come through. Where marks crowd on the chart they are nudged apart (layout.ts), each with a
 // thin line back to a dot at its true spot.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { MARK } from '../config'
+import { MARK, previewHeight } from '../config'
 import { copy } from '../copy'
 import { useReducedMotion, useShowHint, useSize, useStoryTeams, useVisibleTeams } from '../hooks'
 import { cameraKey, chartLayout, frameCamera, mapLayout, mapRowHeight, regionCamera, type Pos } from '../layout'
@@ -25,7 +25,7 @@ import { useStore } from '../store'
 import { ChartBase } from './ChartBase'
 import { MapBase, ZOOM_MS } from './MapBase'
 import { TeamMark } from './marks'
-import { Dock, DOCK_H } from './Dock'
+import { Dock } from './Dock'
 
 const typing = (el: EventTarget | null) =>
   el instanceof HTMLElement && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))
@@ -41,13 +41,17 @@ function markLabel(t: Team, score: number | null, band: string | null): string {
 export function Arena() {
   const { model, sel, dispatch } = useStore()
   const [box, W, H] = useSize<HTMLDivElement>(1200, 680)
+  const [previewExpanded, setPreviewExpanded] = useState(false)
   const reduce = useReducedMotion()
   const visible = useVisibleTeams()
   const visibleIds = useMemo(() => new Set(visible.map((t) => t.id)), [visible])
   const size = sel.leagues.size === 1 ? MARK.solo : MARK.chart
   // the team panel takes the bottom of the stage while a team is picked
-  const inset = sel.selected !== null ? DOCK_H : 0
-  const chartH = H - inset
+  const panelHeight = previewHeight(W, H, previewExpanded)
+  const inset = sel.selected !== null ? panelHeight : 0
+  // Expanding mobile details overlays the chart; it never compresses the chart a second time.
+  const chartInset = sel.selected !== null ? previewHeight(W, H) : 0
+  const chartH = H - chartInset
   // the map only makes room while it is on show (moving its camera behind the chart would repaint the heat for nothing)
   const mapInset = sel.view === 'map' ? inset : 0
   const chart = useMemo(() => chartLayout(model, visible, W, chartH, size), [model, visible, W, chartH, size])
@@ -234,7 +238,7 @@ export function Arena() {
           <p className="muted">{model.recordContext(hovered)}</p>
         </div>
       )}
-      <Dock teams={visible} open={sel.selected !== null} />
+      <Dock teams={visible} open={sel.selected !== null} height={panelHeight} expanded={previewExpanded} onToggle={() => setPreviewExpanded(!previewExpanded)} />
     </div>
   )
 }

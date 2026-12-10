@@ -388,6 +388,40 @@ main.home[data-view='map'] { --row-h: 0px; } /* the storyline row is Chart mode 
 .dock-step button, .dock-nav .close { width: 32px; height: 32px; font-size: 20px; line-height: 1; border-radius: 50%; }
 .dock-step button:hover, .dock-nav .close:hover { background: var(--neutral); }
 .dock-full { padding: 8px 14px; border-radius: 999px; background: var(--ink); color: var(--ground); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.dock-toggle { display: none; }
+@media (max-width: 1100px) {
+  .stage { min-height: 0; }
+  .dock { flex-direction: column; gap: 12px; padding: 14px 16px max(12px, env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; }
+  .dock-body { display: block; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; scrollbar-gutter: stable; }
+  .dock-body:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .dock-who { align-items: flex-start; padding-right: 38px; }
+  .dock-who > div { min-width: 0; }
+  .dock-who h2 { font-size: 24px; overflow-wrap: anywhere; }
+  .dock-who p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; }
+  .dock-score { margin: 4px 0 14px; align-items: flex-start; }
+  .dock-score > span:last-child { min-width: 0; }
+  .dock-why { margin-top: 12px; }
+  .dock-record { margin-top: 14px; }
+  .dock-record .track-record.mini svg { max-width: 100%; }
+  .dock-nav { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; padding-top: 10px; border-top: 1px solid var(--rule); }
+  .dock-nav .dock-full { grid-column: 1; grid-row: 1; display: flex; justify-content: center; align-items: center; min-height: 44px; box-sizing: border-box; padding: 8px; font-size: 13px; }
+  .dock-nav .close { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; }
+  .dock-step { grid-column: 1 / 4; grid-row: 2; flex-direction: row; justify-content: space-between; align-items: center; }
+  .dock-step button { width: 44px; height: 44px; }
+  .dock-compare { grid-column: 2; grid-row: 1; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 8px; }
+  .dock-toggle { display: inline-flex; justify-content: center; align-items: center; grid-column: 3; grid-row: 1; min-height: 44px; }
+  .dock[data-expanded='false'] .dock-body { overflow: hidden; padding-right: 0; scrollbar-gutter: auto; }
+  .dock[data-expanded='false'] .dock-left { gap: 8px; }
+  .dock[data-expanded='false'] .dock-who h2 { font-size: 22px; }
+  .dock[data-expanded='false'] .dock-record-context,
+  .dock[data-expanded='false'] .dock-score .quadrant,
+  .dock[data-expanded='false'] .dock-score .score-help-link,
+  .dock[data-expanded='false'] div.dock-why,
+  .dock[data-expanded='false'] .dock-record,
+  .dock[data-expanded='false'] .dock-step { display: none; }
+  .dock[data-expanded='false'] .dock-score { margin: 0; align-items: center; }
+  .dock[data-expanded='false'] .score-num { font-size: 44px; }
+}
 
 /* how past calls turned out */
 .track-record { margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }

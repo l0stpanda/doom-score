@@ -1,10 +1,10 @@
 // The team panel: a band along the bottom of the stage (the click step between the hover line and the team page).
 // It slides up once when a team is picked and down when closed; picking other teams only swaps what is inside, so
-// clicking through many teams moves nothing else. The stage keeps the space above it (Arena passes DOCK_H as an
+// clicking through many teams moves nothing else. The stage keeps the space above it (Arena reserves the preview height as an
 // inset: the chart squeezes up, the map camera frames the area above). Left to right: who and how doomed, why, how past
 // calls turned out, then Prev / Next, Compare, Full page and close. Esc closes; arrow keys step Prev / Next.
 import { useEffect, useRef, useState } from 'react'
-import { MARK } from '../config'
+import { DOCK_H, MARK } from '../config'
 import { copy } from '../copy'
 import { useShowHint } from '../hooks'
 import type { Team } from '../model'
@@ -14,7 +14,6 @@ import { ZOOM_MS } from '../transition'
 import { TeamMark } from './marks'
 import { TrackRecord } from './TrackRecord'
 
-export const DOCK_H = 168
 const reduceDelay = () => (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : ZOOM_MS + 20)
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)
 
@@ -26,7 +25,7 @@ function Meta({ team }: { team: Team }) {
     <p className="muted">
       {team.league}
       {win !== null && ` · ${win.toFixed(3).replace(/^0/, '')} ${model.recordMetric(team)}`}
-      <br />{model.recordContext(team)}
+      <span className="dock-record-context"><br />{model.recordContext(team)}</span>
     </p>
   )
 }
@@ -37,7 +36,7 @@ function DockBody({ team }: { team: Team }) {
   const top = reasons(model, team)
   const q = model.quadrant(team)
   return (
-    <div className="dock-body">
+    <div className="dock-body" id="team-preview-details" tabIndex={0} role="region" aria-label="Team preview details">
       <div className="dock-left">
         <div className="dock-who tp-head">
           <TeamMark team={team} size={MARK.header - 16} />
@@ -80,7 +79,7 @@ function DockBody({ team }: { team: Team }) {
   )
 }
 
-export function Dock({ teams, open }: { teams: Team[]; open: boolean }) {
+export function Dock({ teams, open, height = DOCK_H, expanded = false, onToggle }: { teams: Team[]; open: boolean; height?: number; expanded?: boolean; onToggle?: () => void }) {
   const { model, sel, dispatch } = useStore()
   const team = sel.selected ? model.byId.get(sel.selected) : undefined
   const order = [...teams].sort(model.bandOrder)
@@ -90,7 +89,10 @@ export function Dock({ teams, open }: { teams: Team[]; open: boolean }) {
     const j = i < 0 ? 0 : (i + d + order.length) % order.length
     dispatch({ type: 'select', id: order[j].id })
   }
-  const close = () => dispatch({ type: 'select', id: null })
+  const close = () => {
+    if (expanded) onToggle?.()
+    dispatch({ type: 'select', id: null })
+  }
 
   // keep the last team on show while the panel slides away
   const [last, setLast] = useState<Team | undefined>(team)
@@ -117,6 +119,7 @@ export function Dock({ teams, open }: { teams: Team[]; open: boolean }) {
     const onKey = (e: KeyboardEvent) => {
       if (typing(e.target)) return
       if (e.key === 'Escape') close()
+      else if (e.target instanceof HTMLElement && e.target.closest('.dock-body')) return
       else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
         e.preventDefault()
         go(1)
@@ -131,14 +134,14 @@ export function Dock({ teams, open }: { teams: Team[]; open: boolean }) {
 
   if (!team || !open) {
     return last && !team ? (
-      <div className="dock closing" style={{ height: DOCK_H }} aria-hidden="true" inert>
+      <div className="dock closing" data-expanded={expanded} style={{ height }} aria-hidden="true" inert>
         <DockBody team={last} />
       </div>
     ) : null
   }
   const page = `/team/${encodeURIComponent(team.id)}`
   return (
-    <aside className="dock" aria-label={team.name} ref={box} style={{ height: DOCK_H }}>
+    <aside className="dock" data-expanded={expanded} aria-label={team.name} ref={box} style={{ height }}>
       <DockBody key={team.id} team={team} />
       <nav className="dock-nav">
         <span className="dock-step">
@@ -150,6 +153,7 @@ export function Dock({ teams, open }: { teams: Team[]; open: boolean }) {
         </span>
         <a className="dock-full" href={page}>{copy.fullPage} →</a>
         {model.score(team) !== null && <a className="link dock-compare" href={`${page}?compare=1`}>{copy.compare}</a>}
+        {onToggle && <button type="button" className="chip dock-toggle" aria-expanded={expanded} aria-controls="team-preview-details" onClick={onToggle}>{expanded ? 'Less' : 'Details'}</button>}
         <button type="button" className="close" onClick={close} aria-label={copy.close}>×</button>
       </nav>
     </aside>

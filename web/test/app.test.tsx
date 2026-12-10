@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../src/App'
 import type { Horizon } from '../src/config'
 import { parseDataset } from '../src/data'
-import { CHART_OVERLAP, chartLayout } from '../src/layout'
+import { CHART_OVERLAP, chartLayout, frameCamera, mapProjection } from '../src/layout'
 import { makeModel } from '../src/model'
 import { QUADRANT_TOP, storyTeams } from '../src/storylines'
 import { suggestions } from '../src/teamFacts'
@@ -405,6 +405,40 @@ describe('A1: stage and switch', () => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: true, addEventListener() {}, removeEventListener() {} })
     home()
     expect(stage().dataset.motion).toBe('off')
+  })
+
+  it('lets keyboard users scroll preview details without accidentally switching teams; Escape still closes', () => {
+    home()
+    fireEvent.click(mark('Colorado Rockies'))
+    const details = screen.getByRole('region', {name:'Team preview details'})
+    details.focus()
+    fireEvent.keyDown(details, {key:'ArrowDown'})
+    expect(card()!.getAttribute('aria-label')).toBe('Colorado Rockies')
+    fireEvent.keyDown(details, {key:'Escape'})
+    expect(card()).toBeNull()
+  })
+
+  it('expands preview details on request and reopens compact after closing', () => {
+    home()
+    fireEvent.click(mark('Colorado Rockies'))
+    const toggle = screen.getByRole('button', {name:'Details', exact:true})
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(toggle)
+    expect(screen.getByRole('button', {name:'Less', exact:true}).getAttribute('aria-expanded')).toBe('true')
+    expect(card()!.getAttribute('aria-label')).toBe('Colorado Rockies')
+    fireEvent.click(screen.getByRole('button', {name:'Close', exact:true}))
+    fireEvent.click(mark('Colorado Rockies'))
+    expect(screen.getByRole('button', {name:'Details', exact:true}).getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('keeps the selected team location visible above a tall mobile map preview', () => {
+    const width = 390, height = 689, preview = 440
+    const camera = frameCamera(width, height, 0, preview)
+    const point = mapProjection(width, height, 0, camera)([-104.99, 39.74])!
+    expect(point[0]).toBeGreaterThan(0)
+    expect(point[0]).toBeLessThan(width)
+    expect(point[1]).toBeGreaterThan(0)
+    expect(point[1]).toBeLessThan(height - preview)
   })
 
   it('clicking a region zooms in to its teams; Esc and the breadcrumb zoom out', () => {
