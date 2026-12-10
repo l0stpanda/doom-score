@@ -191,8 +191,6 @@ export function MapBase({ W, H, layout, rowHeight, cam, animate, teams, active, 
   const tipAt = c0 ? [settled.k * c0[0] + settled.x, settled.k * c0[1] + settled.y] : null
   const hoveredTeam = sel.hovered ? model.byId.get(sel.hovered) : undefined
   const hotRegion = sel.hoveredRegion ?? hoveredTeam?.regionId ?? null
-  const stops = HEAT.lut.filter((_, i) => i % 15 === 0 || i === 255).map((c, i, a) => `${c} ${((i / (a.length - 1)) * 100).toFixed(1)}%`)
-  const grey = theme === 'light' ? HEAT.grey.light : HEAT.grey.dark
   const zoomTo = (id: string) => {
     if (id !== zoomed) dispatch({ type: 'region', id })
   }
@@ -261,7 +259,7 @@ export function MapBase({ W, H, layout, rowHeight, cam, animate, teams, active, 
         </nav>
       )}
       {active && tip && tipAt && (
-        <div className="tooltip" role="status" style={{ left: tipAt[0], top: tipAt[1] }}>
+        <div className="tooltip region-tip" role="status" style={{ left: tipAt[0], top: tipAt[1] }}>
           <strong>{tip.name}</strong>
           <br />
           {tip.teams.length < MIN_TEAMS_FILL ? copy.map.tooFew : copy.map.average(tip.mean!)} · {copy.map.teams(tip.teams.length)}
@@ -270,11 +268,7 @@ export function MapBase({ W, H, layout, rowHeight, cam, animate, teams, active, 
           </span>
         </div>
       )}
-      <div className="map-legend layer-late">
-        <div className="ends"><span>{copy.map.bright}</span><span>{copy.map.doomed}</span></div>
-        <span className="ramp" style={{ background: `linear-gradient(90deg, ${stops.join(', ')})` }} />
-        <span className="sw"><span className="grey" style={{ background: grey }} />{copy.map.noneNearby}</span>
-      </div>
+      <MapLegend />
     </div>
   )
 }
@@ -285,4 +279,17 @@ function imageCanvas(img: ImageData): HTMLCanvasElement {
   c.height = img.height
   c.getContext('2d')?.putImageData(img, 0, 0)
   return c
+}
+
+export function MapLegend({ mobile = false }: { mobile?: boolean }) {
+  const theme = useTheme()
+  const stops = HEAT.lut.filter((_, i) => i % 15 === 0 || i === 255).map((c, i, a) => `${c} ${((i / (a.length - 1)) * 100).toFixed(1)}%`)
+  const grey = theme === 'light' ? HEAT.grey.light : HEAT.grey.dark
+  return (
+    <div className={mobile ? "map-legend mobile-map-legend" : "map-legend layer-late"}>
+        <div className="ends"><span>{copy.map.bright}</span><span>{copy.map.doomed}</span></div>
+        <span className="ramp" style={{ background: `linear-gradient(90deg, ${stops.join(', ')})` }} />
+        <span className="sw"><span className="grey" style={{ background: grey }} />{copy.map.noneNearby}</span>
+      </div>
+  )
 }

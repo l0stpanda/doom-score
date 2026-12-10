@@ -211,7 +211,7 @@ describe('A1: stage and switch', () => {
 
   it('M / C do nothing while typing in search', () => {
     home()
-    const box = within(screen.getByRole('banner')).getByRole('combobox')
+    const box = within(screen.getByRole('banner')).getByRole('combobox', { name: 'Search teams' })
     fireEvent.keyDown(box, { key: 'm' })
     expect(stage().dataset.view).toBe('chart')
   })
@@ -249,7 +249,7 @@ describe('A1: stage and switch', () => {
     key('m')
     expect(shownMarks()).toEqual([])
     // a team picked on the map (here from the search) comes through
-    const box = within(screen.getByRole('banner')).getByRole('combobox')
+    const box = within(screen.getByRole('banner')).getByRole('combobox', { name: 'Search teams' })
     fireEvent.change(box, { target: { value: 'Seattle Torrent' } })
     fireEvent.keyDown(box, { key: 'Enter' })
     expect(card()?.getAttribute('aria-label')).toBe('Seattle Torrent')
@@ -336,7 +336,7 @@ describe('A1: stage and switch', () => {
 
   it('typing in the search highlights the matching teams letter by letter; clearing it restores them', () => {
     home()
-    const box = within(screen.getByRole('banner')).getByRole('combobox')
+    const box = within(screen.getByRole('banner')).getByRole('combobox', { name: 'Search teams' })
     const lit = () => shownMarks().filter((m) => m.style.opacity === '1').map((m) => m.getAttribute('aria-label')!.split(',')[0])
     const all = lit().length
     fireEvent.change(box, { target: { value: 'r' } })
@@ -419,7 +419,9 @@ describe('A1: stage and switch', () => {
   })
 
   it('clears the open team preview when expanding the chart and lets users open it again', () => {
+    window.matchMedia = vi.fn((query) => ({ matches: query === '(max-width: 950px)', addEventListener() {}, removeEventListener() {} }) as MediaQueryList)
     home()
+    fireEvent.click(screen.getByRole('button', { name: 'Exit expanded chart' }))
     fireEvent.click(mark('Colorado Rockies'))
     fireEvent.click(screen.getByRole('button', { name: 'Expand chart' }))
     expect(card()).toBeNull()
@@ -451,6 +453,17 @@ describe('A1: stage and switch', () => {
     expect(point[0]).toBeLessThan(width)
     expect(point[1]).toBeGreaterThan(0)
     expect(point[1]).toBeLessThan(height - preview)
+  })
+
+  it('zooms the mobile map from the region picker and resets through All regions', () => {
+    home()
+    key('m')
+    const picker = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Choose a region' })
+    const mountainWest = within(picker).getByRole<HTMLOptionElement>('option', { name: 'Mountain West' })
+    fireEvent.change(picker, { target: { value: mountainWest.value } })
+    expect(within(stage()).getByRole('navigation').textContent).toContain('Mountain West')
+    fireEvent.change(picker, { target: { value: '' } })
+    expect(within(stage()).getByText('Click a region to zoom in')).toBeTruthy()
   })
 
   it('clicking a region zooms in to its teams; Esc and the breadcrumb zoom out', () => {

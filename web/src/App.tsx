@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Arena } from './components/Arena'
+import { MapLegend } from './components/MapBase'
 import { Hint } from './components/Hint'
 import { FilterBar } from './components/Explore'
 import { Search } from './components/Search'
@@ -80,6 +81,7 @@ function Header({ home, expanded, onExpand }: { home: boolean; expanded?: boolea
         aria-pressed={expanded} onClick={onExpand}>{expanded ? 'Exit expanded chart' : 'Expand chart'}</button>}
       {home && <FilterBar />}
       <HorizonToggle />
+      {home && sel.view === 'map' && <div className="map-region-picker"><RegionSelect map /><MapLegend mobile /></div>}
       <ThemeToggle />
       <a href="/how-it-works" className="link">{copy.help}</a>
     </header>
@@ -87,7 +89,7 @@ function Header({ home, expanded, onExpand }: { home: boolean; expanded?: boolea
 }
 
 /** Chart mode's region filter: the map's regions (those with teams), A–Z. The same filter as clicking a region on the map. */
-function RegionSelect() {
+function RegionSelect({ map = false }: { map?: boolean }) {
   const { model, sel, dispatch } = useStore()
   const regions = useMemo(
     () => [...new Set(model.teams.flatMap((t) => (t.regionId ? [t.regionId] : [])))]
@@ -98,8 +100,12 @@ function RegionSelect() {
   if (regions.length === 0) return null
   return (
     <label className={`region-select${sel.region ? ' active' : ''}`}>
-      <span className="muted">{copy.regionFilter}</span>
-      <select value={sel.region ?? ''} onChange={(e) => dispatch({ type: 'region', id: e.target.value || null })}>
+      <span className="muted">{map ? 'Choose a region' : copy.regionFilter}</span>
+      <select value={sel.region ?? ''} onChange={(e) => {
+        if (map && sel.selected) dispatch({ type: 'select', id: null })
+        if (map && sel.hoveredRegion) dispatch({ type: 'hoverRegion', id: null })
+        dispatch({ type: 'region', id: e.target.value || null })
+      }}>
         <option value="">{copy.map.allRegions}</option>
         {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
       </select>
@@ -145,23 +151,23 @@ function Home({ expanded }: { expanded: boolean }) {
   )
 }
 
+const mobileChartQuery = '(max-width: 950px)'
+
 function Routes({ path }: { path: string }) {
   const team = path.match(/^\/team\/([^/]+)\/?$/)
   const help = /^\/(help|how-it-works)\/?$/.test(path)
   const home = !team && !help
   const { sel, dispatch } = useStore()
-  const [expanded, setExpanded] = useState(false)
-  const chartExpanded = home && sel.view === 'chart' && expanded
+  const [mobile, setMobile] = useState(() => window.matchMedia?.(mobileChartQuery)?.matches ?? false)
+  const [expanded, setExpanded] = useState(true)
+  const chartExpanded = home && mobile && sel.view === 'chart' && expanded
 
   useEffect(() => {
-    const query = window.matchMedia?.('(max-width: 950px)')
-    const reset = () => {
-      if (!query?.matches) setExpanded(false)
-    }
-    query?.addEventListener?.('change', reset)
-    return () => query?.removeEventListener?.('change', reset)
+    const query = window.matchMedia?.(mobileChartQuery)
+    const update = (event: MediaQueryListEvent) => setMobile(event.matches)
+    query?.addEventListener?.('change', update)
+    return () => query?.removeEventListener?.('change', update)
   }, [])
-  if (expanded && sel.view !== 'chart') setExpanded(false)
 
   const toggle = () => {
     if (!chartExpanded && sel.selected) dispatch({ type: 'select', id: null })

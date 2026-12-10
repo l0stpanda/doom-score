@@ -63,9 +63,11 @@ export function Arena({ expandedChart = false }: { expandedChart?: boolean }) {
     const shape = shapes?.regions.find((f) => f.properties.region_id === sel.region)
     return regionCamera(W, H, rowH, visible.filter((t) => t.regionId === sel.region), shape, mapInset)
   }, [sel.region, shapes, W, H, rowH, visible, mapInset])
-  // zoomed in: marks twice the size, crowds spread evenly with lines to their real spots
+  // Zoomed-in marks spread out with lines to their real spots.
   const zoomedIn = sel.region !== null
-  const mapSize = zoomedIn ? size * 2 : size
+  // Keep zoomed markers tappable without covering the heat map on narrow screens.
+  const zoomedMapSize = W <= 950 ? 44 : size * 2
+  const mapSize = zoomedIn ? zoomedMapSize : size
   const map = useMemo(() => mapLayout(visible, W, H, mapSize, cam, size, zoomedIn, mapInset), [visible, W, H, mapSize, cam, size, zoomedIn, mapInset])
   // teams filtered out keep a position (from the all-teams layout) so they fade in place
   const chartAll = useMemo(() => chartLayout(model, model.teams, W, chartH, size), [model, W, chartH, size])
@@ -158,7 +160,7 @@ export function Arena({ expandedChart = false }: { expandedChart?: boolean }) {
       : null
 
   return (
-    <div className="stage" ref={box} data-view={sel.view} data-motion={reduce ? 'off' : 'on'}>
+    <div className="stage" ref={box} data-view={sel.view} data-preview-open={sel.selected !== null} data-motion={reduce ? 'off' : 'on'}>
       <div className={`stage-layer chart-layer${gone('chart')}`} aria-hidden={sel.view !== 'chart'}>
         <ChartBase W={W} H={H} layout={chart} glide={zoom.moving && sel.view === 'chart'} />
       </div>
@@ -224,7 +226,7 @@ export function Arena({ expandedChart = false }: { expandedChart?: boolean }) {
       </div>
       {hovered && hoveredPos && opacity(hovered) > 0 && (
         <div className="tooltip mark-tip" role="status"
-          style={{ left: hoveredPos.x, top: hoveredPos.y, transform: hoveredPos.x > W - 220 ? 'translate(calc(-100% - 16px), -50%)' : undefined }}>
+          style={{ left: hoveredPos.x, top: hoveredPos.y, transform: (sel.view !== 'map' || W > 950) && hoveredPos.x > W - 220 ? 'translate(calc(-100% - 16px), -50%)' : undefined }}>
           <strong className="tip-name">{hovered.name}</strong>
           <dl>
             <dt>{copy.tip.doom}</dt>
