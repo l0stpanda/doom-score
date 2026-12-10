@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Arena } from './components/Arena'
 import { Hint } from './components/Hint'
 import { FilterBar } from './components/Explore'
@@ -15,6 +15,20 @@ import { useStore, type View } from './store'
 import { StoreProvider } from './StoreProvider'
 import { applyTheme, currentTheme, type Theme } from './theme'
 import { withTransition } from './transition'
+
+const HorizonControl = createContext<{horizon: Horizon; select: (value: Horizon) => void}>({horizon:HORIZON,select:()=>{}})
+
+function HorizonToggle() {
+  const {horizon,select} = useContext(HorizonControl)
+  const {model} = useStore()
+  const unavailable = model.leagues.filter((league) => !model.teams.some((team) => team.league === league && model.score3yr(team) !== null))
+  return <>
+    <div className="view-toggle horizon-toggle" role="group" aria-label="Forecast horizon">
+      {(['1yr','3yr'] as Horizon[]).map((value) => <button key={value} type="button" aria-pressed={horizon === value} onClick={() => select(value)}>{value === '1yr' ? 'One season' : 'Three seasons'}</button>)}
+    </div>
+    {horizon === '3yr' && unavailable.length > 0 && <p className="horizon-notice" role="status">Three-season forecasts unavailable for {unavailable.join(' and ')}. These teams remain unscored in this view.</p>}
+  </>
+}
 
 function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>(currentTheme)
@@ -42,8 +56,8 @@ function ViewToggle() {
   )
 }
 
-function Header({ home }: { home: boolean }) {
-  const { dispatch } = useStore()
+function Header({ home, expanded, onExpand }: { home: boolean; expanded?: boolean; onExpand?: () => void }) {
+  const { sel, dispatch } = useStore()
   const ref = useRef<HTMLElement>(null)
   // the stage fills the window under the header, whatever height the header wraps to (set before the first paint)
   useLayoutEffect(() => {
@@ -62,7 +76,10 @@ function Header({ home }: { home: boolean }) {
         else window.location.href = `/?team=${encodeURIComponent(t.id)}`
       }} />
       {home && <ViewToggle />}
+      {home && sel.view === 'chart' && <button type="button" className="chip expand-chart"
+        aria-pressed={expanded} onClick={onExpand}>{expanded ? 'Exit expanded chart' : 'Expand chart'}</button>}
       {home && <FilterBar />}
+      <HorizonToggle />
       <ThemeToggle />
       <a href="/how-it-works" className="link">{copy.help}</a>
     </header>
@@ -115,13 +132,13 @@ function StorylineRow() {
   )
 }
 
-function Home() {
+function Home({ expanded }: { expanded: boolean }) {
   const { sel } = useStore()
   return (
     <>
       <StorylineRow />
       <main className="home" data-view={sel.view}>
-        <Arena />
+        <Arena expandedChart={expanded} />
       </main>
       <Hint />
     </>
@@ -131,28 +148,58 @@ function Home() {
 function Routes({ path }: { path: string }) {
   const team = path.match(/^\/team\/([^/]+)\/?$/)
   const help = /^\/(help|how-it-works)\/?$/.test(path)
+  const home = !team && !help
+  const { sel, dispatch } = useStore()
+  const [expanded, setExpanded] = useState(false)
+  const chartExpanded = home && sel.view === 'chart' && expanded
+
+  useEffect(() => {
+    const query = window.matchMedia?.('(max-width: 950px)')
+    const reset = () => {
+      if (!query?.matches) setExpanded(false)
+    }
+    query?.addEventListener?.('change', reset)
+    return () => query?.removeEventListener?.('change', reset)
+  }, [])
+  if (expanded && sel.view !== 'chart') setExpanded(false)
+
+  const toggle = () => {
+    if (!chartExpanded && sel.selected) dispatch({ type: 'select', id: null })
+    setExpanded(!chartExpanded)
+  }
   return (
-    <>
-      <Header home={!team && !help} />
-      {team ? <TeamPage id={decodeURIComponent(team[1])} /> : help ? <HowItWorks /> : <Home />}
-    </>
+    <div className={chartExpanded ? 'expanded-chart' : undefined}>
+      <Header home={home} expanded={chartExpanded} onExpand={toggle} />
+      {team ? <TeamPage id={decodeURIComponent(team[1])} /> : help ? <HowItWorks /> : <Home expanded={chartExpanded} />}
+    </div>
   )
 }
 
 /** dataset/horizon/path props let tests render any fixture; the live site loads /data/*. */
-export default function App({ dataset, horizon = HORIZON, path }: { dataset?: Dataset; horizon?: Horizon; path?: string }) {
+export default function App({ dataset, horizon, path }: { dataset?: Dataset; horizon?: Horizon; path?: string }) {
+  const [selectedHorizon,setSelectedHorizon] = useState<Horizon>(() => {
+    if (horizon) return horizon
+    if (dataset) return HORIZON
+    try { return localStorage.getItem('doom-horizon') === '3yr' ? '3yr' : HORIZON } catch { return HORIZON }
+  })
+  const selectHorizon = (value: Horizon) => {
+    setSelectedHorizon(value)
+    if (!dataset) { try { localStorage.setItem('doom-horizon',value) } catch { /* Session still works without storage. */ } }
+  }
   const [loaded, setLoaded] = useState<Dataset | null>(dataset ?? null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     if (dataset) return
     loadDataset().then(setLoaded).catch((e: Error) => setError(e.message))
   }, [dataset])
-  const model = useMemo(() => (loaded ? makeModel(loaded, horizon) : null), [loaded, horizon])
+  const model = useMemo(() => (loaded ? makeModel(loaded, selectedHorizon) : null), [loaded, selectedHorizon])
   if (error) return <p role="alert">{error}</p>
   if (!model) return <p className="loading">{copy.loading}</p>
   return (
+    <HorizonControl.Provider value={{horizon:selectedHorizon,select:selectHorizon}}>
     <StoreProvider model={model}>
       <Routes path={path ?? window.location.pathname} />
     </StoreProvider>
+    </HorizonControl.Provider>
   )
 }

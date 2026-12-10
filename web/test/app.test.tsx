@@ -418,6 +418,18 @@ describe('A1: stage and switch', () => {
     expect(card()).toBeNull()
   })
 
+  it('clears the open team preview when expanding the chart and lets users open it again', () => {
+    home()
+    fireEvent.click(mark('Colorado Rockies'))
+    fireEvent.click(screen.getByRole('button', { name: 'Expand chart' }))
+    expect(card()).toBeNull()
+    expect(screen.getByRole('button', { name: 'Exit expanded chart' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(mark('Colorado Rockies'))
+    expect(card()?.getAttribute('aria-label')).toBe('Colorado Rockies')
+    fireEvent.click(screen.getByRole('button', { name: 'Exit expanded chart' }))
+    expect(screen.getByRole('button', { name: 'Expand chart' }).getAttribute('aria-pressed')).toBe('false')
+  })
+
   it('expands preview details on request and reopens compact after closing', () => {
     home()
     fireEvent.click(mark('Colorado Rockies'))

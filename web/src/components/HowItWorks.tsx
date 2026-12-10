@@ -58,7 +58,7 @@ export function HowItWorks() {
 
       <section id="forecast-windows" className="how-section" aria-labelledby="windows-title">
         <h2 id="windows-title">What period does it predict?</h2>
-        <p>The main score is the one-season outlook for the season named on the team page. Where available, “Three-season outlook” summarizes average relative performance over that forecast season and the following two seasons. The team page shows the actual forecast years; it is not just a prediction for the third year.</p>
+        <p>Use “One season” or “Three seasons” in the header to choose the forecast horizon. The main score, charts and explanations update together. “Three-season outlook” summarizes average relative performance over the named forecast season and the following two seasons. The team page shows the actual forecast years; it is not just a prediction for the third year.</p>
         <p>For NBA and NFL, the one-season forecast estimates the final result of the season already underway, using the dated snapshot. Their three-season window includes <strong>this season plus the next two</strong>. NHL forecasts also include a season-so-far update. MLB, WNBA and PWHL use entering-season forecasts based on available prior records and roster inputs.</p>
         <div className="how-table-wrap" role="region" aria-label="Available league forecasts" tabIndex={0}>
           <table className="how-table">

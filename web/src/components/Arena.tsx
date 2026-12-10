@@ -38,19 +38,19 @@ function markLabel(t: Team, score: number | null, band: string | null): string {
   return score === null ? `${t.name}, ${t.league}, ${copy.notScored.toLowerCase()}` : `${t.name}, ${t.league}, doom ${score}, ${band!.toLowerCase()}`
 }
 
-export function Arena() {
+export function Arena({ expandedChart = false }: { expandedChart?: boolean }) {
   const { model, sel, dispatch } = useStore()
   const [box, W, H] = useSize<HTMLDivElement>(1200, 680)
   const [previewExpanded, setPreviewExpanded] = useState(false)
   const reduce = useReducedMotion()
   const visible = useVisibleTeams()
   const visibleIds = useMemo(() => new Set(visible.map((t) => t.id)), [visible])
-  const size = sel.leagues.size === 1 ? MARK.solo : MARK.chart
+  const size = expandedChart ? (sel.leagues.size === 1 ? 30 : 20) : sel.leagues.size === 1 ? MARK.solo : MARK.chart
   // the team panel takes the bottom of the stage while a team is picked
   const panelHeight = previewHeight(W, H, previewExpanded)
   const inset = sel.selected !== null ? panelHeight : 0
   // Expanding mobile details overlays the chart; it never compresses the chart a second time.
-  const chartInset = sel.selected !== null ? previewHeight(W, H) : 0
+  const chartInset = sel.selected !== null && !expandedChart ? previewHeight(W, H) : 0
   const chartH = H - chartInset
   // the map only makes room while it is on show (moving its camera behind the chart would repaint the heat for nothing)
   const mapInset = sel.view === 'map' ? inset : 0

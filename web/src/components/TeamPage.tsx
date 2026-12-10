@@ -29,7 +29,7 @@ function Verdict({ team }: { team: Team }) {
   const { model } = useStore()
   const s = model.score(team)
   const q = model.quadrant(team)
-  if (s === null) return <p className="muted">{copy.notScored}</p>
+  if (s === null) return <p className="muted">{model.horizon === '3yr' && team.row ? copy.noThreeSeason : copy.notScored}</p>
   const band = model.band(s)
   return (
     <>
@@ -59,6 +59,11 @@ function TeamColumn({ team, n, onRemove, onFocus, contributionLimit, magnified, 
   const similar = model.comparablesOf(team).slice(0, 3)
   const sameSeasonComparables = ['NBA', 'NFL'].includes(team.league)
   const followingSeasonComparables = ['MLB', 'NHL'].includes(team.league)
+  const comparisonStart = (season: string) => sameSeasonComparables ? season : followingSeasonComparables ? followingSeasonLabel(season) : null
+  const comparisonWindow = (season: string) => {
+    const start = comparisonStart(season)
+    return model.horizon === '3yr' ? model.forecastWindow({...team, season:start}, '3yr') : start?.replace('-', '–')
+  }
   const thin = NOT_ENOUGH_DATA.has(team.league) // too new a league for the sections below the record
   return (
     <article className="tp-col" id={`comparison-${team.id}`} aria-label={team.name}>
@@ -153,15 +158,15 @@ function TeamColumn({ team, n, onRemove, onFocus, contributionLimit, magnified, 
                   <p className="muted">{copy.noSimilar}</p>
                 ) : (
                   <>
-                    <p className="muted">{sameSeasonComparables ? copy.forecastSeasonSimilarCaption : followingSeasonComparables ? copy.followingSeasonSimilarCaption : copy.similarCaption}</p>
+                    <p className="muted">{model.horizon === '3yr' ? 'First-season win rate and observed three-season Doom Score. Outcome years are shown for each team.' : sameSeasonComparables ? copy.forecastSeasonSimilarCaption : followingSeasonComparables ? copy.followingSeasonSimilarCaption : copy.similarCaption}</p>
                     <ul className="tp-similar">
                       {similar.map((c) => (
                         <li key={c.rank} className="sim-timeline">
                           <div className="sim-team"><strong>{c.team}</strong><span className="muted sim-profile-season">Similar team in {c.season.replace('-', '–')}</span></div>
                           <div className="sim-outcome">
-                            <span className="sim-outcome-season">{sameSeasonComparables ? c.season.replace('-', '–') : followingSeasonComparables ? followingSeasonLabel(c.season) ?? 'Following season' : 'Forecast'} outcome:</span>
-                            <span className="sim-record" aria-label={(sameSeasonComparables ? copy.forecastSeasonRecordLabel : copy.nextRecordLabel)(c.nextWinPct)}>{c.nextWinPct === null ? 'Win rate unavailable' : copy.winRate(c.nextWinPct)}</span>
-                            <span className="sim-doom" aria-label={(sameSeasonComparables ? copy.forecastSeasonDoomLabel : copy.nextDoomLabel)(c.actual)}>Observed Doom Score <strong>{c.actual ?? 'unavailable'}</strong></span>
+                            <span className="sim-outcome-season">{comparisonWindow(c.season) ?? 'Forecast'} outcome:</span>
+                            <span className="sim-record" aria-label={(sameSeasonComparables ? copy.forecastSeasonRecordLabel : copy.nextRecordLabel)(c.nextWinPct)}>{c.nextWinPct === null ? 'Win rate unavailable' : copy.winRate(c.nextWinPct)}{model.horizon === '3yr' && <span> ({comparisonStart(c.season) ?? 'first season'} only)</span>}</span>
+                            <span className="sim-doom" aria-label={model.horizon === '3yr' ? `Observed three-season Doom Score ${c.actual ?? 'unavailable'}` : (sameSeasonComparables ? copy.forecastSeasonDoomLabel : copy.nextDoomLabel)(c.actual)}>{model.horizon === '3yr' ? 'Observed three-season Doom Score' : 'Observed Doom Score'} <strong>{c.actual ?? 'unavailable'}</strong></span>
                           </div>
                         </li>
                       ))}

@@ -37,8 +37,8 @@ export function ChartBase({ W, H, layout, glide = false }: { W: number; H: numbe
         <text transform={`translate(14 ${(plot.t + plot.b) / 2}) rotate(-90)`} textAnchor="middle" className="axis-title">{copy.yAxis}</text>
         {corner('rising', plot.l, 18, 'start')}
         {corner('contender', plot.r, 18, 'end')}
-        {corner('doomedNow', plot.l, plot.b + 36, 'start')}
-        {corner('cliff', plot.r, plot.b + 36, 'end')}
+        {W >= 520 && corner('doomedNow', plot.l, plot.b + 36, 'start')}
+        {W >= 520 && corner('cliff', plot.r, plot.b + 36, 'end')}
         {row && <text x={16} y={row.top + 10} className="row-label">{copy.rows[row.label]}</text>}
       </g>
     </svg>

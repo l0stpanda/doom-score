@@ -11,6 +11,26 @@ const dataset = () => parseDataset({scores:
 afterEach(() => {cleanup(); window.history.replaceState(null,'','/')})
 
 describe('How it works and Doom Score explanation', () => {
+  it('switches team scores, years, and contribution horizon together and returns to one season', () => {
+    render(<App dataset={dataset()} path="/team/NBA-demo" />)
+    fireEvent.click(screen.getByRole('button',{name:'Three seasons',exact:true}))
+    expect(screen.getByRole('button',{name:'Three seasons',exact:true}).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByText('Three-season outlook · 2026–27 through 2028–29')).toBeTruthy()
+    expect(screen.getByRole('heading',{name:'Why 60?'})).toBeTruthy()
+    expect(screen.getByRole('status').textContent).toContain('WNBA')
+    fireEvent.click(screen.getByRole('button',{name:'One season',exact:true}))
+    expect(screen.getByRole('heading',{name:'Why 70?'})).toBeTruthy()
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('does not substitute a one-season score when the selected three-season forecast is missing', () => {
+    render(<App dataset={dataset()} path="/team/WNBA-demo" />)
+    fireEvent.click(screen.getByRole('button',{name:'Three seasons',exact:true}))
+    expect(screen.getByText('No three-season outlook for this league yet.')).toBeTruthy()
+    expect(screen.queryByRole('heading',{name:'Why 35?'})).toBeNull()
+    fireEvent.click(screen.getByRole('button',{name:'One season',exact:true}))
+    expect(screen.getByRole('heading',{name:'Why 35?'})).toBeTruthy()
+  })
   for (const path of ['/help','/how-it-works']) {
     it(`serves the complete guide at ${path} and keeps the tips reset working`, () => {
       window.history.replaceState(null,'',path)
