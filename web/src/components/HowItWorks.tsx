@@ -47,6 +47,7 @@ export function HowItWorks() {
         </ol>
         <p><strong>It is not a probability or a predicted win rate.</strong> A score of 80 does not mean an 80% chance of losing, and 50 does not mean a .500 win rate. It also does not mean the team is guaranteed to finish at a particular rank.</p>
         <p>Each team is compared with its own league. An NBA team and an NFL team with the same score have similar relative outlooks within their leagues, not equal absolute strength or equally reliable predictions.</p>
+        <p>Scores from 45 through 55 use a neutral “Near league average” label. This is a display grouping to avoid overstating small differences, not a confidence interval or a change to the forecast.</p>
         <details className="how-technical">
           <summary>How is the number calculated?</summary>
           <p>The models first estimate performance. A raw doom forecast describes worse performance with a higher value. That forecast is standardized relative to the other forecasts in the same league and season, then converted using the standard normal cumulative distribution function.</p>

@@ -52,7 +52,9 @@ function DockBody({ team }: { team: Team }) {
             <span>
               <span className="band-word" style={{ color: `var(--band-${model.band(s).key}-ink)` }}>{model.band(s).label}</span>
               <a className="score-help-link" href="/how-it-works#doom-score">{copy.scoreMeaning}</a>
-              {q && <span className="quadrant">{model.quadrantName(team)}</span>}
+              {model.band(s).key === 'average'
+                ? <span className="quadrant">{copy.nearAverageOutlook}</span>
+                : q && <span className="quadrant">{model.quadrantName(team)}</span>}
             </span>
           </div>
         )}

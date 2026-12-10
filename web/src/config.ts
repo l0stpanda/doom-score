@@ -15,7 +15,7 @@ export const PILLARS = [
 ] as const
 export type Pillar = (typeof PILLARS)[number]
 
-export type BandKey = 'safe' | 'safer' | 'worse' | 'doomed'
+export type BandKey = 'safe' | 'safer' | 'average' | 'worse' | 'doomed'
 export interface Band {
   min: number
   max: number
@@ -27,8 +27,9 @@ export interface Band {
 // theme; the hex values (dark and light) live in index.css and are checked for contrast and colour blindness there.
 export const BANDS: Band[] = [
   { min: 1, max: 15, key: 'safe', label: 'Safe', color: 'var(--band-safe)' },
-  { min: 16, max: 49, key: 'safer', label: 'Safer than average', color: 'var(--band-safer)' },
-  { min: 50, max: 84, key: 'worse', label: 'More doomed than average', color: 'var(--band-worse)' },
+  { min: 16, max: 44, key: 'safer', label: 'Safer than average', color: 'var(--band-safer)' },
+  { min: 45, max: 55, key: 'average', label: 'Near league average', color: 'var(--band-average)' },
+  { min: 56, max: 84, key: 'worse', label: 'More doomed than average', color: 'var(--band-worse)' },
   { min: 85, max: 100, key: 'doomed', label: 'Doomed', color: 'var(--band-doomed)' },
 ]
 /** Team mark sizes (px): the stage with every league, the stage with one league, lists and drawer, team page header. */

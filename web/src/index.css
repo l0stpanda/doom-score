@@ -14,6 +14,8 @@
   --disc-ink: #111418;
   --band-safe: #4b93f2;
   --band-safer: #8eb4dc;
+  --band-average: #a2a8b0;
+  --band-average-ink: #a2a8b0;
   --band-worse: #d9a184;
   --band-doomed: #f26a2e;
   --band-safe-ink: #6fa8f5;
@@ -47,6 +49,8 @@
   --unscored: #80868f;
   --band-safe: #1c5cab;
   --band-safer: #4f8bd1;
+  --band-average: #5b6168;
+  --band-average-ink: #5b6168;
   --band-worse: #d9773f;
   --band-doomed: #a33f13;
   --band-safe-ink: #1c5cab;

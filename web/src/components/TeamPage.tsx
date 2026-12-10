@@ -39,7 +39,9 @@ function Verdict({ team }: { team: Team }) {
       </div>
       <p className="forecast-context">{model.horizon === '1yr' ? 'One-season outlook' : 'Three-season outlook'}{model.forecastWindow(team) ? ` · ${model.forecastWindow(team)}` : ''}</p>
       <p className="score-help-link"><a href="/how-it-works#doom-score">{copy.scoreMeaning}</a></p>
-      {q && <p className="tp-line"><strong>{model.quadrantName(team)}:</strong> {copy.quadrantLine[q]}</p>}
+      {band.key === 'average'
+        ? <p className="tp-line">{copy.nearAverageOutlook}</p>
+        : q && <p className="tp-line"><strong>{model.quadrantName(team)}:</strong> {copy.quadrantLine[q]}</p>}
     </>
   )
 }
@@ -55,6 +57,7 @@ function TeamColumn({ team, n, onRemove, onFocus, contributionLimit, magnified, 
   const range = model.range(team)
   const top = reasons(model, team)
   const similar = model.comparablesOf(team).slice(0, 3)
+  const sameSeasonComparables = ['NBA', 'NFL'].includes(team.league)
   const thin = NOT_ENOUGH_DATA.has(team.league) // too new a league for the sections below the record
   return (
     <article className="tp-col" aria-label={team.name}>
@@ -147,15 +150,15 @@ function TeamColumn({ team, n, onRemove, onFocus, contributionLimit, magnified, 
                   <p className="muted">{copy.noSimilar}</p>
                 ) : (
                   <>
-                    <p className="muted">{copy.similarCaption}</p>
+                    <p className="muted">{sameSeasonComparables ? copy.forecastSeasonSimilarCaption : copy.similarCaption}</p>
                     <ul className="tp-similar">
                       {similar.map((c) => (
                         <li key={c.rank}>
                           <span className="sim-team">{c.team}, {c.season}</span>
-                          <span className="sim-record" aria-label={copy.nextRecordLabel(c.nextWinPct)}>
+                          <span className="sim-record" aria-label={(sameSeasonComparables ? copy.forecastSeasonRecordLabel : copy.nextRecordLabel)(c.nextWinPct)}>
                             {c.nextWinPct === null ? '–' : copy.winRate(c.nextWinPct)}
                           </span>
-                          <strong className="sim-doom" aria-label={copy.nextDoomLabel(c.actual)}>{c.actual ?? '–'}</strong>
+                          <strong className="sim-doom" aria-label={(sameSeasonComparables ? copy.forecastSeasonDoomLabel : copy.nextDoomLabel)(c.actual)}>{c.actual ?? '–'}</strong>
                         </li>
                       ))}
                     </ul>

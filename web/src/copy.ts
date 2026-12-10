@@ -76,6 +76,7 @@ export const copy = {
   tip: { doom: 'Doom', win: 'Win %', none: '–', est: 'est.', pct: (w: number) => `${(w * 100).toFixed(1)}%` },
   // the team panel and the team page
   why: (pillar: string, up: boolean) => (up ? `${pillar} is pushing their doom up the most.` : `${pillar} is keeping their doom down the most.`),
+  nearAverageOutlook: 'The model places this team close to its league’s average outlook.',
   quadrantLine: {
     doomedNow: 'Struggling now, and the outlook says it lasts.',
     cliff: 'Winning now, but the outlook says the slide is coming.',
@@ -93,6 +94,9 @@ export const copy = {
   noTrack: 'No past seasons to check yet.',
   similarHeading: 'Teams that looked like this',
   similarCaption: 'What happened the next season: their record, and their doom score',
+  forecastSeasonSimilarCaption: 'How these similar teams finished their forecast season: their record and observed Doom Score.',
+  forecastSeasonRecordLabel: (winPct: number | null) => (winPct === null ? 'Forecast season record not known' : `Forecast season win rate ${winPct.toFixed(3).replace(/^0/, '')}`),
+  forecastSeasonDoomLabel: (score: number | null) => (score === null ? 'Forecast season observed Doom Score not known' : `Forecast season observed Doom Score ${score}`),
   nextRecordLabel: (winPct: number | null) => (winPct === null ? 'Next season record not known' : `Next season win rate ${winPct.toFixed(3).replace(/^0/, '')}`),
   nextDoomLabel: (score: number | null) => (score === null ? 'Next season doom not known' : `Next season doom ${score}`),
   noSimilar: 'No similar past teams found yet.',
