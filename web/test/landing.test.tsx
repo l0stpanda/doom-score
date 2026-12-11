@@ -81,6 +81,15 @@ describe('landing page', () => {
     expect(screen.queryByText(/Click on a team and try it out yourself/)).toBeNull()
   })
 
+  it('the wordmark goes back to the base chart, not the landing page', () => {
+    window.history.replaceState(null, '', '/?leagues=NBA&view=map')
+    render(<App dataset={dataset()} path="/" landing />)
+    fireEvent.click(screen.getByRole('link', { name: 'Doom Viz' }))
+    expect(screen.queryByRole('button', { name: /Show me the doom/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Chart' }).getAttribute('aria-pressed')).toBe('true')
+    expect(new URLSearchParams(window.location.search).get('leagues')).toBe('NBA')
+  })
+
   it('is skipped when the link already says where to go', () => {
     window.history.replaceState(null, '', '/?leagues=NBA')
     render(<App dataset={dataset()} path="/" landing />)

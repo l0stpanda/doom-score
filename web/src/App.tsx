@@ -74,7 +74,19 @@ function Header({ home, expanded, onExpand, onTour }: { home: boolean; expanded:
   }, [])
   return (
     <header className="site-header" ref={ref}>
-      <a href="/" className="wordmark" onClick={() => { try { sessionStorage.removeItem('doom-entered') } catch { /* private mode */ } }}>{copy.wordmark}</a>
+      <a href={sel.leagues.size ? `/?leagues=${[...sel.leagues].join(',')}` : '/'} className="wordmark" onClick={(e) => {
+        // back to the base chart: the scatter, no team open, no storyline or region; the picked leagues stay
+        setEntered(true)
+        if (!home) return
+        e.preventDefault()
+        withTransition(() => {
+          if (sel.story) dispatch({ type: 'story', id: null }) // first: ending a storyline restores the view it began in
+          dispatch({ type: 'view', view: 'chart' })
+          dispatch({ type: 'select', id: null })
+          dispatch({ type: 'region', id: null })
+        })
+        window.scrollTo?.(0, 0)
+      }}>{copy.wordmark}</a>
       <Search highlight={home} onPick={(t) => {
         if (home) {
           withTransition(() => dispatch({ type: 'select', id: t.id }))
