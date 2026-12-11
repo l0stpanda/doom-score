@@ -368,7 +368,9 @@ main.home[data-view='map'] { --row-h: 0px; } /* the storyline row is Chart mode 
 @keyframes dock-in { from { transform: translateY(100%); } }
 @keyframes dock-out { to { transform: translateY(100%); } }
 .dock-body { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(240px, 1fr) minmax(260px, 1.6fr) auto;
-  gap: 32px; align-items: center; animation: dock-swap 180ms ease-out; }
+  gap: 32px; align-items: center; align-content: safe center; min-height: 0; overflow-y: auto;
+  overscroll-behavior: contain; animation: dock-swap 180ms ease-out; }
+.dock-body:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .dock-left { display: flex; flex-direction: column; gap: 10px; }
 @keyframes dock-swap { from { opacity: 0; } }
 .dock-who h2 { font-size: 22px; margin: 0; }
@@ -393,7 +395,6 @@ main.home[data-view='map'] { --row-h: 0px; } /* the storyline row is Chart mode 
   .stage { min-height: 0; }
   .dock { flex-direction: column; gap: 12px; padding: 14px 16px max(12px, env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; }
   .dock-body { display: block; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; scrollbar-gutter: stable; }
-  .dock-body:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   .dock-who { align-items: flex-start; padding-right: 38px; }
   .dock-who > div { min-width: 0; }
   .dock-who h2 { font-size: 24px; overflow-wrap: anywhere; }
@@ -410,7 +411,7 @@ main.home[data-view='map'] { --row-h: 0px; } /* the storyline row is Chart mode 
   .dock-step button { width: 44px; height: 44px; }
   .dock-compare { grid-column: 2; grid-row: 1; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 8px; }
   .dock-toggle { display: inline-flex; justify-content: center; align-items: center; grid-column: 3; grid-row: 1; min-height: 44px; }
-  .dock[data-expanded='false'] .dock-body { overflow: hidden; padding-right: 0; scrollbar-gutter: auto; }
+  .dock[data-expanded='false'] .dock-body { padding-right: 0; scrollbar-gutter: auto; }
   .dock[data-expanded='false'] .dock-left { gap: 8px; }
   .dock[data-expanded='false'] .dock-who h2 { font-size: 22px; }
   .dock[data-expanded='false'] .dock-record-context,

@@ -35,10 +35,10 @@ export const BANDS: Band[] = [
 /** Team mark sizes (px): the stage with every league, the stage with one league, lists and drawer, team page header. */
 export const MARK = { chart: 40, solo: 52, list: 46, header: 56 } as const
 
-export const DOCK_H = 168
+export const DOCK_H = 224
 /** Reserve the same responsive height in the stage layout and its team preview. */
 export const previewHeight = (width: number, stageHeight: number, expanded = false) =>
-  width <= 1100 ? Math.min(stageHeight, expanded ? 440 : 220) : DOCK_H
+  Math.min(stageHeight, width <= 1100 ? (expanded ? 440 : 220) : DOCK_H)
 
 /** Ring colour for teams without a score. */
 export const NEUTRAL = 'var(--unscored)'
