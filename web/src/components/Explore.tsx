@@ -5,7 +5,7 @@ import { useStore } from '../store'
 export function FilterBar() {
   const { model, sel, dispatch } = useStore()
   return (
-    <div className="filter-bar" role="group" aria-label="Leagues">
+    <div className="filter-bar" data-tour="leagues" role="group" aria-label="Leagues">
       {model.leagues.map((l) => (
         <button key={l} type="button" className="chip" aria-pressed={sel.leagues.has(l)}
           onClick={() => dispatch({ type: 'toggleLeague', league: l })}>

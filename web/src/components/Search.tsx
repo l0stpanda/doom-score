@@ -42,7 +42,7 @@ export function Search({ onPick, league = null, large = false, highlight = false
   }
   const open = matches.length > 0
   return (
-    <div className={`search${large ? ' large' : ''}`}>
+    <div className={`search${large ? ' large' : ''}`} data-tour={highlight ? 'search' : undefined}>
       <input type="search" role="combobox" aria-label={copy.searchLabel} placeholder={copy.searchPlaceholder}
         aria-expanded={open} aria-controls={listId} aria-autocomplete="list"
         aria-activedescendant={open ? `${listId}-${active}` : undefined} value={q}

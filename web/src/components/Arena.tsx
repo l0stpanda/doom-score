@@ -176,7 +176,7 @@ export function Arena({ expandedChart = false }: { expandedChart?: boolean }) {
       : null
 
   return (
-    <div className="stage" ref={box} data-view={sel.view} data-preview-open={sel.selected !== null} data-motion={reduce ? 'off' : 'on'}>
+    <div className="stage" data-tour="stage" ref={box} data-view={sel.view} data-preview-open={sel.selected !== null} data-motion={reduce ? 'off' : 'on'}>
       <div className={`stage-layer chart-layer${gone('chart')}`} aria-hidden={sel.view !== 'chart'}>
         <ChartBase W={W} H={H} layout={chart} glide={zoom.moving && sel.view === 'chart'} />
       </div>

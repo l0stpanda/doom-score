@@ -26,6 +26,7 @@ export type Action =
   | { type: 'hover'; id: string | null }
   | { type: 'hoverRegion'; id: string | null }
   | { type: 'toggleLeague'; league: string }
+  | { type: 'setLeagues'; leagues: string[] }
   | { type: 'clearFilters' }
   | { type: 'region'; id: string | null }
   | { type: 'story'; id: StoryId | null } // the active chip again, or null: clear and restore
@@ -52,6 +53,8 @@ export function reducer(s: Selection, a: Action): Selection {
       else leagues.add(a.league)
       return { ...s, leagues }
     }
+    case 'setLeagues':
+      return { ...s, leagues: new Set(a.leagues) }
     case 'clearFilters':
       return { ...s, leagues: new Set(), region: null }
     case 'region':
@@ -74,7 +77,7 @@ export function reducer(s: Selection, a: Action): Selection {
   }
 }
 
-/** First state from the URL: ?view=, ?team= (the card) and ?story=. */
+/** First state from the URL: ?view=, ?team= (the card), ?story= and ?leagues= (picked on the landing page). */
 export function initialSelection(model: Model): Selection {
   const q = typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search)
   const id = q.get('team')
@@ -85,7 +88,7 @@ export function initialSelection(model: Model): Selection {
     selected: id && model.byId.has(id) ? id : null,
     hovered: null,
     hoveredRegion: null,
-    leagues: new Set(),
+    leagues: new Set((q.get('leagues') ?? '').split(',').filter((l) => model.leagues.includes(l))),
     region: null,
     story: isStoryId(story) && view === 'chart' ? story : null, // the storyline chips are Chart mode only
     beforeStory: isStoryId(story) && view === 'chart' ? { view: 'chart', region: null } : null,

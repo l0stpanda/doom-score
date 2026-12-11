@@ -6,6 +6,9 @@ import { FilterBar } from './components/Explore'
 import { Search } from './components/Search'
 import { TeamPage } from './components/TeamPage'
 import { HowItWorks } from './components/HowItWorks'
+import { Landing } from './components/Landing'
+import { Tour } from './components/Tour'
+import { tourDone } from './tour'
 import { HORIZON, type Horizon } from './config'
 import { copy } from './copy'
 import { loadDataset, type Dataset } from './data'
@@ -46,7 +49,7 @@ function ThemeToggle() {
 function ViewToggle() {
   const { sel, dispatch } = useStore()
   return (
-    <div className="view-toggle" role="group" aria-label={copy.view.label}>
+    <div className="view-toggle" data-tour="view" role="group" aria-label={copy.view.label}>
       {(['map', 'chart'] as View[]).map((v) => (
         <button key={v} type="button" aria-pressed={sel.view === v} aria-keyshortcuts={v === 'map' ? 'M' : 'C'}
           onClick={() => dispatch({ type: 'view', view: v })}>
@@ -57,7 +60,7 @@ function ViewToggle() {
   )
 }
 
-function Header({ home, expanded, onExpand }: { home: boolean; expanded: boolean; onExpand: () => void }) {
+function Header({ home, expanded, onExpand, onTour }: { home: boolean; expanded: boolean; onExpand: () => void; onTour: () => void }) {
   const { sel, dispatch } = useStore()
   const ref = useRef<HTMLElement>(null)
   // the stage fills the window under the header, whatever height the header wraps to (set before the first paint)
@@ -71,7 +74,7 @@ function Header({ home, expanded, onExpand }: { home: boolean; expanded: boolean
   }, [])
   return (
     <header className="site-header" ref={ref}>
-      <a href="/" className="wordmark">{copy.wordmark}</a>
+      <a href="/" className="wordmark" onClick={() => { try { sessionStorage.removeItem('doom-entered') } catch { /* private mode */ } }}>{copy.wordmark}</a>
       <Search highlight={home} onPick={(t) => {
         if (home) {
           withTransition(() => dispatch({ type: 'select', id: t.id }))
@@ -84,6 +87,7 @@ function Header({ home, expanded, onExpand }: { home: boolean; expanded: boolean
       <HorizonToggle />
       {home && sel.view === 'map' && <div className="map-region-picker"><RegionSelect map /><RegionTeamSelect /><MapLegend mobile /></div>}
       <ThemeToggle />
+      {home && <button type="button" className="tour-replay link" onClick={onTour}>{copy.tour.replay}</button>}
       <a href="/how-it-works" className="help-link">{copy.help}</a>
     </header>
   )
@@ -120,7 +124,7 @@ function StorylineRow() {
   const showHint = useShowHint()
   if (sel.view === 'map') return null
   return (
-    <div className="storylines" role="group" aria-label={copy.storylinesLabel}>
+    <div className="storylines" data-tour="stories" role="group" aria-label={copy.storylinesLabel}>
       {STORY_IDS.map((id) => (
         <button key={id} type="button" className={`chip${sel.story === id ? ' active' : ''}`}
           data-story={id} aria-pressed={sel.story === id}
@@ -180,13 +184,14 @@ function Home({ expanded }: { expanded: boolean }) {
 
 const mobileChartQuery = '(max-width: 950px)'
 
-function Routes({ path }: { path: string }) {
+function Routes({ path, tourOnStart }: { path: string; tourOnStart: boolean }) {
   const team = path.match(/^\/team\/([^/]+)\/?$/)
   const help = /^\/(help|how-it-works)\/?$/.test(path)
   const home = !team && !help
   const { sel, dispatch } = useStore()
   const [mobile, setMobile] = useState(() => window.matchMedia?.(mobileChartQuery)?.matches ?? false)
   const [expanded, setExpanded] = useState(true)
+  const [touring, setTouring] = useState(() => home && tourOnStart && !tourDone())
   const chartExpanded = home && mobile && sel.view === 'chart' && expanded
 
   useEffect(() => {
@@ -202,14 +207,50 @@ function Routes({ path }: { path: string }) {
   }
   return (
     <div className={chartExpanded ? 'expanded-chart' : undefined}>
-      <Header home={home} expanded={chartExpanded} onExpand={toggle} />
+      <Header home={home} expanded={chartExpanded} onExpand={toggle} onTour={() => {
+        if (sel.view !== 'chart') dispatch({ type: 'view', view: 'chart' })
+        if (sel.selected) dispatch({ type: 'select', id: null })
+        setTouring(true)
+      }} />
       {team ? <TeamPage id={decodeURIComponent(team[1])} /> : help ? <HowItWorks /> : <Home expanded={chartExpanded} />}
+      {home && touring && <Tour onClose={() => setTouring(false)} />}
     </div>
   )
 }
 
-/** dataset/horizon/path props let tests render any fixture; the live site loads /data/*. */
-export default function App({ dataset, horizon, path }: { dataset?: Dataset; horizon?: Horizon; path?: string }) {
+const ENTERED_KEY = 'doom-entered' // this browser tab has been past the landing page
+
+function entered(): boolean {
+  try { return sessionStorage.getItem(ENTERED_KEY) === '1' } catch { return false }
+}
+function setEntered(on: boolean) {
+  try { if (on) sessionStorage.setItem(ENTERED_KEY, '1'); else sessionStorage.removeItem(ENTERED_KEY) } catch { /* private mode */ }
+}
+/** The landing page: the bare home URL on a tab's first visit (any ?team=, ?view=, ?leagues= link goes straight in). */
+const atFront = () => window.location.pathname === '/' && !window.location.search && !entered()
+
+/** dataset/horizon/path props let tests render any fixture; the live site loads /data/*. `landing` turns on the
+ * landing page and first-visit tour (on for the live site, off in tests unless asked for). */
+export default function App({ dataset, horizon, path, landing = !dataset }: { dataset?: Dataset; horizon?: Horizon; path?: string; landing?: boolean }) {
+  const [front, setFront] = useState(() => landing && (path ?? window.location.pathname) === '/' && atFront())
+  const [visit, setVisit] = useState(0) // remounts the store when coming in from the landing page, so it reads the new URL
+  useEffect(() => {
+    if (!landing) return
+    const pop = () => {
+      if (window.location.pathname === '/' && !window.location.search) setEntered(false)
+      setFront(atFront())
+      setVisit((v) => v + 1)
+    }
+    window.addEventListener('popstate', pop)
+    return () => window.removeEventListener('popstate', pop)
+  }, [landing])
+  const start = (leagues: string[]) => {
+    setEntered(true)
+    window.history.pushState(null, '', leagues.length ? `/?leagues=${leagues.map(encodeURIComponent).join(',')}` : '/')
+    setVisit((v) => v + 1)
+    setFront(false)
+    window.scrollTo?.(0, 0)
+  }
   const [selectedHorizon,setSelectedHorizon] = useState<Horizon>(() => {
     if (horizon) return horizon
     if (dataset) return HORIZON
@@ -228,10 +269,11 @@ export default function App({ dataset, horizon, path }: { dataset?: Dataset; hor
   const model = useMemo(() => (loaded ? makeModel(loaded, selectedHorizon) : null), [loaded, selectedHorizon])
   if (error) return <p role="alert">{error}</p>
   if (!model) return <p className="loading">{copy.loading}</p>
+  if (front) return <Landing model={model} onStart={start} />
   return (
     <HorizonControl.Provider value={{horizon:selectedHorizon,select:selectHorizon}}>
-    <StoreProvider model={model}>
-      <Routes path={path ?? window.location.pathname} />
+    <StoreProvider model={model} key={visit}>
+      <Routes path={path ?? window.location.pathname} tourOnStart={landing} />
     </StoreProvider>
     </HorizonControl.Provider>
   )
