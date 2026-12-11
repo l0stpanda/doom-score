@@ -447,6 +447,23 @@ describe('A1: stage and switch', () => {
     expect(screen.getByRole('button', {name:'Details', exact:true}).getAttribute('aria-expanded')).toBe('false')
   })
 
+  it.each([0, 168])('fits every region, including South Texas, with a desktop dock inset of %i', (dock) => {
+    const model = makeModel(dataset('scores_real.csv'), '1yr')
+    const regions = mapShapes(model.topo)!.regions
+    const width = 1280, height = 660
+    const margin = dock ? 35 : 20
+    const camera = frameCamera(width, height, 0, dock, regions)
+    const path = geoPath(mapProjection(width, height, 0, camera))
+    expect(regions.some((region) => region.properties.name === 'South Texas')).toBe(true)
+    for (const region of regions) {
+      const [[left, top], [right, bottom]] = path.bounds(region)
+      expect(left).toBeGreaterThan(margin)
+      expect(top).toBeGreaterThan(margin)
+      expect(right).toBeLessThan(width - margin)
+      expect(bottom).toBeLessThan(height - dock - margin)
+    }
+  })
+
   it('keeps the selected team location visible above a tall mobile map preview', () => {
     const width = 390, height = 689, preview = 440
     const camera = frameCamera(width, height, 0, preview)

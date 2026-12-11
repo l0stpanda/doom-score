@@ -575,3 +575,13 @@ main.home[data-view='map'] { --row-h: 0px; } /* the storyline row is Chart mode 
   .stage[data-view='map'][data-preview-open='true'] :is(.mark-tip, .region-tip) { display: none; }
   .stage[data-view='map'] .region-tip .tip-marks { display: none; }
 }
+
+@media (min-width: 1101px) {
+  .stage[data-view='map'][data-preview-open='true'] .map-legend {
+    top: 12px;
+    bottom: auto;
+  }
+  .stage[data-view='map'] .dock-who p { margin: 4px 0 0; font-size: 13px; }
+  .stage[data-view='map'] .dock-left { gap: 6px; }
+  .stage[data-view='map'] .dock-score .score-num { font-size: 44px; }
+}

@@ -214,24 +214,28 @@ export function mapProjection(W: number, H: number, rowHeight: number, cam: Came
   return p.scale(p.scale() * cam.k).translate([tx * cam.k + cam.x, ty * cam.k + cam.y])
 }
 
-/**
- * The whole map with the bottom `inset` px taken (the team panel): zoomed out about the top centre just enough that the
- * mapped area ends above it. Nothing taken: the whole map as it is.
- */
-export function frameCamera(W: number, H: number, rowHeight: number, inset: number): Camera {
-  if (inset <= 0) return WHOLE_MAP
-  const [[, y0], [, y1]] = geoPath(mapProjection(W, H, rowHeight)).bounds(CROP)
-  const bottom = H - rowHeight - inset - 16
-  if (W <= 1100) {
-    // A tall mobile preview can cover the original vertically centered map.
-    // Fit the map into the remaining top strip rather than anchoring its old top edge.
-    const top = 16
-    const k = Math.min(1, Math.max(0.05, (bottom - top) / (y1 - y0)))
-    return {k: +k.toFixed(3), x: Math.round((W / 2) * (1 - k)), y: Math.round(top - y0 * k)}
+/** Fit projected bounds into the map area above the preview and any bottom row. */
+function fitMapBounds(width: number, height: number, points: [number, number][], padding: number, maxZoom: number): Camera {
+  const xs = points.map(([x]) => x)
+  const ys = points.map(([, y]) => y)
+  const left = Math.min(...xs), right = Math.max(...xs)
+  const top = Math.min(...ys), bottom = Math.max(...ys)
+  const k = Math.min(maxZoom,
+    Math.max(1, width - 2 * padding) / Math.max(1, right - left),
+    Math.max(1, height - 2 * padding) / Math.max(1, bottom - top))
+  return { k, x: (width - k * (left + right)) / 2, y: (height - k * (top + bottom)) / 2 }
+}
+
+export function frameCamera(W: number, H: number, rowHeight: number, inset: number, regions: Feature[] = [], selected?: Team): Camera {
+  if (inset <= 0 && regions.length === 0) return WHOLE_MAP
+  const projection = mapProjection(W, H, rowHeight)
+  const path = geoPath(projection)
+  const points = [CROP, ...regions].flatMap((shape) => path.bounds(shape)).filter((point) => point.every(Number.isFinite))
+  if (selected && selected.lat !== null && selected.lon !== null) {
+    const point = projection([selected.lon, selected.lat])
+    if (point) points.push(point)
   }
-  if (y1 <= bottom) return WHOLE_MAP
-  const k = Math.max(0.4, (bottom - y0) / (y1 - y0))
-  return { k: +k.toFixed(3), x: Math.round((W / 2) * (1 - k)), y: Math.round(y0 * (1 - k)) }
+  return fitMapBounds(W, H - rowHeight - inset, points, inset > 0 ? 40 : 24, 1)
 }
 
 const PAD_MI = 150 // frame padding round a region's teams (as the Doom Map)
@@ -245,7 +249,7 @@ const MAX_ZOOM = 8
 export function regionCamera(W: number, H: number, rowHeight: number, teams: Team[], shape: Feature | undefined, inset = 0): Camera {
   const base = mapProjection(W, H, rowHeight)
   const Hm = H - rowHeight - inset // the part of the stage left above the row (and the team panel, when open)
-  if (W <= 950) {
+  if (W <= 950 || inset > 0) {
     // Frame the whole outline together with the visible team locations.
     const points = teams.flatMap(({ lat, lon }) => lat === null || lon === null ? [] : [base([lon, lat])]).filter((point) => point !== null)
     if (shape) {
@@ -253,14 +257,7 @@ export function regionCamera(W: number, H: number, rowHeight: number, teams: Tea
       if (bounds.flat().every(Number.isFinite)) points.push(...bounds)
     }
     if (!points.length) return WHOLE_MAP
-    const xs = points.map(([x]) => x)
-    const ys = points.map(([, y]) => y)
-    const left = Math.min(...xs), right = Math.max(...xs)
-    const top = Math.min(...ys), bottom = Math.max(...ys)
-    const k = Math.min(MAX_ZOOM,
-      Math.max(1, W - 80) / Math.max(1, right - left),
-      Math.max(1, Hm - 80) / Math.max(1, bottom - top))
-    return { k, x: (W - k * (left + right)) / 2, y: (Hm - k * (top + bottom)) / 2 }
+    return fitMapBounds(W, Hm, points, W <= 950 ? 40 : 56, MAX_ZOOM)
   }
   const pts: [number, number][] = []
   for (const t of teams) {

@@ -48,7 +48,7 @@ export function Arena({ expandedChart = false }: { expandedChart?: boolean }) {
   const size = expandedChart ? (sel.leagues.size === 1 ? 30 : 20) : sel.leagues.size === 1 ? MARK.solo : MARK.chart
   // the team panel takes the bottom of the stage while a team is picked
   const requestedPanelHeight = previewHeight(W, H, previewExpanded)
-  const panelHeight = sel.view === 'map' && sel.region && W <= 950
+  const panelHeight = sel.view === 'map' && W <= 950
     ? Math.min(requestedPanelHeight, Math.max(220, H - 200))
     : requestedPanelHeight
   const inset = sel.selected !== null ? panelHeight : 0
@@ -63,13 +63,22 @@ export function Arena({ expandedChart = false }: { expandedChart?: boolean }) {
   const framedTeams = useMemo(() => W <= 950 && sel.region
     ? new Set(visible.filter((t) => t.regionId === sel.region || t.id === sel.selected).map((t) => t.id))
     : null, [W, sel.region, sel.selected, visible])
-  const mapTeams = useMemo(() => framedTeams ? visible.filter((t) => framedTeams.has(t.id)) : visible, [framedTeams, visible])
+  const mapTeams = useMemo(() => {
+    if (framedTeams) return visible.filter((team) => framedTeams.has(team.id))
+    // The overview's heat dots are drawn separately. With a dock open, keep
+    // its team at its geographic location instead of fanning it around those dots.
+    if (sel.view === 'map' && !sel.region && sel.selected) {
+      return visible.filter((team) => team.id === sel.selected)
+    }
+    return visible
+  }, [framedTeams, visible, sel.view, sel.region, sel.selected])
   const rowH = useMemo(() => mapRowHeight(mapTeams, W, size), [mapTeams, W, size])
   const cam = useMemo(() => {
-    if (!sel.region) return frameCamera(W, H, rowH, mapInset)
+    const selected = sel.selected ? model.byId.get(sel.selected) : undefined
+    if (!sel.region) return frameCamera(W, H, rowH, mapInset, shapes?.regions, selected)
     const shape = shapes?.regions.find((f) => f.properties.region_id === sel.region)
-    return regionCamera(W, H, rowH, visible.filter((t) => framedTeams ? framedTeams.has(t.id) : t.regionId === sel.region), shape, mapInset)
-  }, [sel.region, shapes, W, H, rowH, visible, mapInset, framedTeams])
+    return regionCamera(W, H, rowH, visible.filter((t) => framedTeams ? framedTeams.has(t.id) : t.regionId === sel.region || t.id === sel.selected), shape, mapInset)
+  }, [sel.region, sel.selected, model, shapes, W, H, rowH, visible, mapInset, framedTeams])
   // Zoomed-in marks spread out with lines to their real spots.
   const zoomedIn = sel.region !== null
   // Keep zoomed markers tappable without covering the heat map on narrow screens.
