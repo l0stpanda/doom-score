@@ -9,7 +9,7 @@ import { HowItWorks } from './components/HowItWorks'
 import { HORIZON, type Horizon } from './config'
 import { copy } from './copy'
 import { loadDataset, type Dataset } from './data'
-import { useShowHint, useVisibleTeams } from './hooks'
+import { useShowHint, useSize, useVisibleTeams } from './hooks'
 import { STORY_IDS } from './storylines'
 import { makeModel } from './model'
 import { useStore, type View } from './store'
@@ -57,7 +57,7 @@ function ViewToggle() {
   )
 }
 
-function Header({ home, expanded, onExpand }: { home: boolean; expanded?: boolean; onExpand?: () => void }) {
+function Header({ home, expanded, onExpand }: { home: boolean; expanded: boolean; onExpand: () => void }) {
   const { sel, dispatch } = useStore()
   const ref = useRef<HTMLElement>(null)
   // the stage fills the window under the header, whatever height the header wraps to (set before the first paint)
@@ -73,8 +73,9 @@ function Header({ home, expanded, onExpand }: { home: boolean; expanded?: boolea
     <header className="site-header" ref={ref}>
       <a href="/" className="wordmark">{copy.wordmark}</a>
       <Search highlight={home} onPick={(t) => {
-        if (home) withTransition(() => dispatch({ type: 'select', id: t.id }))
-        else window.location.href = `/?team=${encodeURIComponent(t.id)}`
+        if (home) {
+          withTransition(() => dispatch({ type: 'select', id: t.id }))
+        } else window.location.href = `/?team=${encodeURIComponent(t.id)}`
       }} />
       {home && <ViewToggle />}
       {home && sel.view === 'chart' && <button type="button" className="chip expand-chart"
@@ -83,7 +84,7 @@ function Header({ home, expanded, onExpand }: { home: boolean; expanded?: boolea
       <HorizonToggle />
       {home && sel.view === 'map' && <div className="map-region-picker"><RegionSelect map /><RegionTeamSelect /><MapLegend mobile /></div>}
       <ThemeToggle />
-      <a href="/how-it-works" className="link">{copy.help}</a>
+      <a href="/how-it-works" className="help-link">{copy.help}</a>
     </header>
   )
 }
@@ -121,7 +122,8 @@ function StorylineRow() {
   return (
     <div className="storylines" role="group" aria-label={copy.storylinesLabel}>
       {STORY_IDS.map((id) => (
-        <button key={id} type="button" className={`chip${sel.story === id ? ' active' : ''}`} aria-pressed={sel.story === id}
+        <button key={id} type="button" className={`chip${sel.story === id ? ' active' : ''}`}
+          data-story={id} aria-pressed={sel.story === id}
           onClick={(e) => {
             const on = sel.story !== id
             dispatch({ type: 'story', id })
@@ -158,10 +160,17 @@ function RegionTeamSelect() {
 
 function Home({ expanded }: { expanded: boolean }) {
   const { sel } = useStore()
+  const [introRef, , introHeight] = useSize<HTMLDivElement>(1200, 0)
+
   return (
     <>
       <StorylineRow />
-      <main className="home" data-view={sel.view}>
+      <main className="home" data-view={sel.view} style={{ '--intro-h': `${introHeight}px` } as React.CSSProperties}>
+        <div ref={introRef}>
+          <section className="home-intro" aria-label="Explore team outlooks">
+            <p>A higher Doom Score means a worse outlook over the selected forecast window. Click on a team and try it out yourself.</p>
+          </section>
+        </div>
         <Arena expandedChart={expanded} />
       </main>
       <Hint />
