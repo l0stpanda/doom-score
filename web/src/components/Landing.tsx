@@ -23,8 +23,13 @@ export function Landing({ model, onStart }: { model: Model; onStart: (leagues: s
   return (
     <main className="landing">
       <p className="landing-wordmark">{copy.wordmark}</p>
-      <h1>{copy.landing.title}</h1>
+      <h1 aria-label={copy.landing.title}>{copy.landing.titleLead} <span className="doom-word">{copy.landing.titleDoom}</span></h1>
       <p className="landing-lede">{copy.landing.lede}</p>
+      <div className="landing-scale" aria-hidden="true">
+        <span>{copy.map.bright}</span>
+        <span className="landing-scale-bar" />
+        <span>{copy.map.doomed}</span>
+      </div>
 
       <h2 className="landing-ask" id="landing-ask">{copy.landing.ask}</h2>
       <div className="league-tiles" role="group" aria-labelledby="landing-ask">
@@ -33,7 +38,7 @@ export function Landing({ model, onStart }: { model: Model; onStart: (leagues: s
           const count = model.teams.filter((t) => t.league === league).length
           const unscored = model.leagueState(league) === 'none' ? ' · not scored yet' : ''
           return (
-            <button key={league} type="button" className="league-tile" aria-pressed={on}
+            <button key={league} type="button" className="league-tile" data-league={league} aria-pressed={on}
               aria-disabled={!on && full}
               aria-label={`${league}, ${SPORT[league] ?? ''}, ${count} teams${unscored}`} onClick={() => toggle(league)}>
               <span className="league-tile-name">{league}</span>

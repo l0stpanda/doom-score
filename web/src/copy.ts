@@ -121,6 +121,8 @@ export const copy = {
   backHome: 'Back to the teams',
   landing: {
     title: 'Is your team doomed?',
+    titleLead: 'Is your team',
+    titleDoom: 'doomed?',
     lede: 'Doom Score forecasts which teams are headed for a slide. Every team is scored against its own league: 50 is average, higher is more doomed.',
     ask: 'Pick one or two leagues to start',
     none: 'Choose a league to continue.',

@@ -674,3 +674,43 @@ main.home[data-view='map'] { --row-h: 0px; } /* the storyline row is Chart mode 
 .tour-next { background: var(--ink); color: var(--ground); border-color: var(--ink); }
 .site-header .tour-replay { font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .tour-spot, .tour-card, .league-tile { transition: none; } }
+
+/* landing colour: the doom palette (blue = bright future, orange = doomed) and one accent per league */
+.landing { position: relative; isolation: isolate; }
+.landing::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(ellipse 55% 45% at 12% 8%, color-mix(in srgb, var(--band-safe) 22%, transparent), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 88% 92%, color-mix(in srgb, var(--band-doomed) 20%, transparent), transparent 70%);
+}
+.doom-word {
+  color: var(--band-doomed-ink);
+  background: linear-gradient(90deg, var(--band-worse-ink), var(--band-doomed-ink));
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.landing-lede { margin-bottom: 20px; }
+.landing-scale { display: flex; align-items: center; gap: 10px; width: min(420px, 100%); margin: 0 0 36px; font-size: 12px; color: var(--muted-ink); white-space: nowrap; }
+.landing-scale-bar {
+  flex: 1; height: 6px; border-radius: 999px;
+  background: linear-gradient(90deg, var(--band-safe), var(--band-safer), var(--band-average), var(--band-worse), var(--band-doomed));
+}
+.league-tile { --league: var(--muted-ink); position: relative; overflow: hidden; }
+.league-tile::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--league); }
+.league-tile[data-league='MLB'] { --league: light-dark(#1d5fbf, #5b9cff); }
+.league-tile[data-league='NBA'] { --league: light-dark(#c2410c, #ff8a4c); }
+.league-tile[data-league='NFL'] { --league: light-dark(#15803d, #4ade80); }
+.league-tile[data-league='NHL'] { --league: light-dark(#0e7490, #38d3f0); }
+.league-tile[data-league='PWHL'] { --league: light-dark(#7c3aed, #b794ff); }
+.league-tile[data-league='WNBA'] { --league: light-dark(#b45309, #fbbf24); }
+.league-tile-name { color: var(--league); }
+.league-tile:hover { border-color: var(--league); }
+.league-tile[aria-pressed='true'] {
+  border-color: var(--league); box-shadow: inset 0 0 0 1.5px var(--league);
+  background: color-mix(in srgb, var(--league) 14%, var(--ground));
+}
+.league-tile[aria-pressed='true']::after {
+  content: '✓'; position: absolute; top: 10px; right: 12px; font-size: 14px; font-weight: 700; color: var(--league);
+}
+.landing-go { background: var(--band-doomed); color: var(--ground); }
+.landing-go:not(:disabled):hover { filter: brightness(1.08); }
+@media (max-width: 560px) { .landing-scale { margin-bottom: 24px; } }
