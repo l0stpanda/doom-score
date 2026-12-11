@@ -4,12 +4,14 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { geoPath } from 'd3-geo'
 import App from '../src/App'
 import type { Horizon } from '../src/config'
 import { parseDataset } from '../src/data'
-import { CHART_OVERLAP, chartLayout, frameCamera, mapProjection } from '../src/layout'
+import { CHART_OVERLAP, chartLayout, frameCamera, mapLayout, mapProjection, regionCamera } from '../src/layout'
 import { makeModel } from '../src/model'
 import { QUADRANT_TOP, storyTeams } from '../src/storylines'
+import { mapShapes } from '../src/regions'
 import { suggestions } from '../src/teamFacts'
 
 const fx = (f: string) => readFileSync(resolve(__dirname, 'fixtures', f), 'utf8')
@@ -453,6 +455,29 @@ describe('A1: stage and switch', () => {
     expect(point[0]).toBeLessThan(width)
     expect(point[1]).toBeGreaterThan(0)
     expect(point[1]).toBeLessThan(height - preview)
+  })
+
+  it.each(['Mountain West', 'New York'])('fits the %s outline and NBA markers above the mobile preview', (name) => {
+    const data = dataset('scores_real.csv')
+    const shape = mapShapes(data.topo)!.regions.find((region) => region.properties.name === name)!
+    const teams = makeModel(data, '1yr').teams.filter((team) => team.league === 'NBA' && team.lat !== null && team.lon !== null)
+    const regionTeams = teams.filter((team) => team.regionId === shape.properties.region_id)
+    expect(regionTeams.length).toBeGreaterThan(0)
+    const ids = new Set(regionTeams.map((team) => team.id))
+    const camera = regionCamera(390, 583, 0, regionTeams, shape, 220)
+    const layout = mapLayout(teams, 390, 583, 44, camera, 52, true, 220, ids)
+    const [[left, top], [right, bottom]] = geoPath(layout.proj).bounds(shape)
+    expect(left).toBeGreaterThanOrEqual(39)
+    expect(top).toBeGreaterThanOrEqual(39)
+    expect(right).toBeLessThanOrEqual(351)
+    expect(bottom).toBeLessThanOrEqual(324)
+    for (const id of ids) {
+      const { x, y } = layout.pos.get(id)!
+      expect(x).toBeGreaterThanOrEqual(34)
+      expect(x).toBeLessThanOrEqual(356)
+      expect(y).toBeGreaterThanOrEqual(34)
+      expect(y).toBeLessThanOrEqual(329)
+    }
   })
 
   it('zooms the mobile map from the region picker and resets through All regions', () => {

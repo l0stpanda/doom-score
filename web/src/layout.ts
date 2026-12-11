@@ -245,6 +245,23 @@ const MAX_ZOOM = 8
 export function regionCamera(W: number, H: number, rowHeight: number, teams: Team[], shape: Feature | undefined, inset = 0): Camera {
   const base = mapProjection(W, H, rowHeight)
   const Hm = H - rowHeight - inset // the part of the stage left above the row (and the team panel, when open)
+  if (W <= 950) {
+    // Frame the whole outline together with the visible team locations.
+    const points = teams.flatMap(({ lat, lon }) => lat === null || lon === null ? [] : [base([lon, lat])]).filter((point) => point !== null)
+    if (shape) {
+      const bounds = geoPath(base).bounds(shape)
+      if (bounds.flat().every(Number.isFinite)) points.push(...bounds)
+    }
+    if (!points.length) return WHOLE_MAP
+    const xs = points.map(([x]) => x)
+    const ys = points.map(([, y]) => y)
+    const left = Math.min(...xs), right = Math.max(...xs)
+    const top = Math.min(...ys), bottom = Math.max(...ys)
+    const k = Math.min(MAX_ZOOM,
+      Math.max(1, W - 80) / Math.max(1, right - left),
+      Math.max(1, Hm - 80) / Math.max(1, bottom - top))
+    return { k, x: (W - k * (left + right)) / 2, y: (Hm - k * (top + bottom)) / 2 }
+  }
   const pts: [number, number][] = []
   for (const t of teams) {
     if (t.lat === null || t.lon === null) continue
@@ -281,7 +298,7 @@ export function regionCamera(W: number, H: number, rowHeight: number, teams: Tea
  * With `spread` (zoomed in), crowded teams sit evenly round a wider ring with room for the dots at their real spots.
  */
 export function mapLayout(
-  teams: Team[], W: number, H: number, size: number, cam: Camera = WHOLE_MAP, rowSize = size, spread = false, inset = 0,
+  teams: Team[], W: number, H: number, size: number, cam: Camera = WHOLE_MAP, rowSize = size, spread = false, inset = 0, framedTeams: ReadonlySet<string> | null = null,
 ): Layout & { proj: GeoProjection } {
   const pos = new Map<string, Pos>()
   const located = teams.filter((t) => t.lat !== null && t.lon !== null)
@@ -294,7 +311,8 @@ export function mapLayout(
     if (p) pts.set(t.id, p)
   }
   const step = size + GAP
-  const clusters = fan([...pts.keys()], pts, spread ? size : size * 0.9, step, spread ? size * 0.85 : 0)
+  const ids = [...pts.keys()].filter((id) => !framedTeams || framedTeams.has(id))
+  const clusters = fan(ids, pts, spread ? size : size * 0.9, step, spread ? size * 0.85 : 0)
   // push overlapping clusters apart, pulled gently back home (as the Doom Map does)
   for (let it = 0; it < 400; it++) {
     let moved = false
@@ -333,5 +351,43 @@ export function mapLayout(
   }
   if (spread) toSpread(clusters, pts, pos)
   else toPos(clusters, pos)
+  if (framedTeams) {
+    const spacing = size + 8
+    const margin = spacing / 2 + 8
+    const available = H - inset - band.height
+    const marks = ids.map((id) => {
+      const mark = pos.get(id)!
+      return {
+        id, mark,
+        x: Math.max(margin, Math.min(W - margin, mark.x)),
+        y: Math.max(margin, Math.min(available - margin, mark.y)),
+      }
+    })
+    const overlaps = marks.some((a, i) => marks.slice(i + 1).some((b) => Math.hypot(a.x - b.x, a.y - b.y) < spacing - 0.01))
+    if (overlaps) {
+      // In tight regions, snapping to the nearest free slot keeps each logo
+      // selectable. Leader lines still show the teams' actual coordinates.
+      const slots: {x: number; y: number}[] = []
+      const columns = Math.max(1, Math.floor((W - 2 * margin) / spacing) + 1)
+      const rows = Math.max(1, Math.floor((available - 2 * margin) / spacing) + 1)
+      for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < columns; col++) {
+          slots.push({x: W / 2 + (col - (columns - 1) / 2) * spacing,
+            y: available / 2 + (row - (rows - 1) / 2) * spacing})
+        }
+      }
+      if (slots.length >= marks.length) {
+        for (const mark of marks) {
+          slots.sort((a, b) => Math.hypot(mark.x - a.x, mark.y - a.y) - Math.hypot(mark.x - b.x, mark.y - b.y))
+          const slot = slots.shift()!
+          mark.x = slot.x
+          mark.y = slot.y
+        }
+      }
+    }
+    for (const { id, mark, x, y } of marks) {
+      if (x !== mark.x || y !== mark.y) pos.set(id, { ...mark, x, y, anchor: pts.get(id)! })
+    }
+  }
   return { pos, plot: { l: 16, r: W - 16, t: 16, b: H - 16 - band.height }, row: placeRow(rest, pos, W, H - inset, rowSize, 16, 'noLocation'), proj }
 }

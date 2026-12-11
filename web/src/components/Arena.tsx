@@ -47,7 +47,10 @@ export function Arena({ expandedChart = false }: { expandedChart?: boolean }) {
   const visibleIds = useMemo(() => new Set(visible.map((t) => t.id)), [visible])
   const size = expandedChart ? (sel.leagues.size === 1 ? 30 : 20) : sel.leagues.size === 1 ? MARK.solo : MARK.chart
   // the team panel takes the bottom of the stage while a team is picked
-  const panelHeight = previewHeight(W, H, previewExpanded)
+  const requestedPanelHeight = previewHeight(W, H, previewExpanded)
+  const panelHeight = sel.view === 'map' && sel.region && W <= 950
+    ? Math.min(requestedPanelHeight, Math.max(220, H - 200))
+    : requestedPanelHeight
   const inset = sel.selected !== null ? panelHeight : 0
   // Expanding mobile details overlays the chart; it never compresses the chart a second time.
   const chartInset = sel.selected !== null && !expandedChart ? previewHeight(W, H) : 0
@@ -56,19 +59,23 @@ export function Arena({ expandedChart = false }: { expandedChart?: boolean }) {
   const mapInset = sel.view === 'map' ? inset : 0
   const chart = useMemo(() => chartLayout(model, visible, W, chartH, size), [model, visible, W, chartH, size])
   // the map camera: framed on the region picked, else the whole map
-  const rowH = useMemo(() => mapRowHeight(visible, W, size), [visible, W, size])
   const shapes = mapShapes(model.topo)
+  const framedTeams = useMemo(() => W <= 950 && sel.region
+    ? new Set(visible.filter((t) => t.regionId === sel.region || t.id === sel.selected).map((t) => t.id))
+    : null, [W, sel.region, sel.selected, visible])
+  const mapTeams = useMemo(() => framedTeams ? visible.filter((t) => framedTeams.has(t.id)) : visible, [framedTeams, visible])
+  const rowH = useMemo(() => mapRowHeight(mapTeams, W, size), [mapTeams, W, size])
   const cam = useMemo(() => {
     if (!sel.region) return frameCamera(W, H, rowH, mapInset)
     const shape = shapes?.regions.find((f) => f.properties.region_id === sel.region)
-    return regionCamera(W, H, rowH, visible.filter((t) => t.regionId === sel.region), shape, mapInset)
-  }, [sel.region, shapes, W, H, rowH, visible, mapInset])
+    return regionCamera(W, H, rowH, visible.filter((t) => framedTeams ? framedTeams.has(t.id) : t.regionId === sel.region), shape, mapInset)
+  }, [sel.region, shapes, W, H, rowH, visible, mapInset, framedTeams])
   // Zoomed-in marks spread out with lines to their real spots.
   const zoomedIn = sel.region !== null
   // Keep zoomed markers tappable without covering the heat map on narrow screens.
   const zoomedMapSize = W <= 950 ? 44 : size * 2
   const mapSize = zoomedIn ? zoomedMapSize : size
-  const map = useMemo(() => mapLayout(visible, W, H, mapSize, cam, size, zoomedIn, mapInset), [visible, W, H, mapSize, cam, size, zoomedIn, mapInset])
+  const map = useMemo(() => mapLayout(mapTeams, W, H, mapSize, cam, size, zoomedIn, mapInset, framedTeams), [mapTeams, W, H, mapSize, cam, size, zoomedIn, mapInset, framedTeams])
   // teams filtered out keep a position (from the all-teams layout) so they fade in place
   const chartAll = useMemo(() => chartLayout(model, model.teams, W, chartH, size), [model, W, chartH, size])
   const mapAll = useMemo(() => mapLayout(model.teams, W, H, size, cam, size, false, mapInset), [model, W, H, size, cam, mapInset])

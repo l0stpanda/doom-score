@@ -9,7 +9,7 @@ import { HowItWorks } from './components/HowItWorks'
 import { HORIZON, type Horizon } from './config'
 import { copy } from './copy'
 import { loadDataset, type Dataset } from './data'
-import { useShowHint } from './hooks'
+import { useShowHint, useVisibleTeams } from './hooks'
 import { STORY_IDS } from './storylines'
 import { makeModel } from './model'
 import { useStore, type View } from './store'
@@ -81,7 +81,7 @@ function Header({ home, expanded, onExpand }: { home: boolean; expanded?: boolea
         aria-pressed={expanded} onClick={onExpand}>{expanded ? 'Exit expanded chart' : 'Expand chart'}</button>}
       {home && <FilterBar />}
       <HorizonToggle />
-      {home && sel.view === 'map' && <div className="map-region-picker"><RegionSelect map /><MapLegend mobile /></div>}
+      {home && sel.view === 'map' && <div className="map-region-picker"><RegionSelect map /><RegionTeamSelect /><MapLegend mobile /></div>}
       <ThemeToggle />
       <a href="/how-it-works" className="link">{copy.help}</a>
     </header>
@@ -135,6 +135,24 @@ function StorylineRow() {
       )}
       <RegionSelect />
     </div>
+  )
+}
+
+function RegionTeamSelect() {
+  const { sel, dispatch } = useStore()
+  const visible = useVisibleTeams()
+  if (!sel.region) return null
+  const teams = visible.filter((team) => team.regionId === sel.region).sort((a, b) => a.name.localeCompare(b.name))
+  if (!teams.length) return null
+  return (
+    <label className="region-select">
+      <span className="muted">Choose a team</span>
+      <select value={teams.some((team) => team.id === sel.selected) ? sel.selected! : ''}
+        onChange={(event) => dispatch({ type: 'select', id: event.target.value || null })}>
+        <option value="">Teams in this region ({teams.length})</option>
+        {teams.map((team) => <option key={team.id} value={team.id}>{team.name} · {team.league}</option>)}
+      </select>
+    </label>
   )
 }
 
