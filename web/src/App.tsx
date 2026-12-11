@@ -12,7 +12,7 @@ import { tourDone } from './tour'
 import { HORIZON, type Horizon } from './config'
 import { copy } from './copy'
 import { loadDataset, type Dataset } from './data'
-import { useShowHint, useSize, useVisibleTeams } from './hooks'
+import { useShowHint, useVisibleTeams } from './hooks'
 import { STORY_IDS } from './storylines'
 import { makeModel } from './model'
 import { useStore, type View } from './store'
@@ -164,17 +164,11 @@ function RegionTeamSelect() {
 
 function Home({ expanded }: { expanded: boolean }) {
   const { sel } = useStore()
-  const [introRef, , introHeight] = useSize<HTMLDivElement>(1200, 0)
 
   return (
     <>
       <StorylineRow />
-      <main className="home" data-view={sel.view} style={{ '--intro-h': `${introHeight}px` } as React.CSSProperties}>
-        <div ref={introRef}>
-          <section className="home-intro" aria-label="Explore team outlooks">
-            <p>A higher Doom Score means a worse outlook over the selected forecast window. Click on a team and try it out yourself.</p>
-          </section>
-        </div>
+      <main className="home" data-view={sel.view}>
         <Arena expandedChart={expanded} />
       </main>
       <Hint />
@@ -184,14 +178,15 @@ function Home({ expanded }: { expanded: boolean }) {
 
 const mobileChartQuery = '(max-width: 950px)'
 
-function Routes({ path, tourOnStart }: { path: string; tourOnStart: boolean }) {
+/** The tour runs every time you come in from the landing page, and on a first visit straight to the dashboard. */
+function Routes({ path, tourOnStart, fromLanding }: { path: string; tourOnStart: boolean; fromLanding: boolean }) {
   const team = path.match(/^\/team\/([^/]+)\/?$/)
   const help = /^\/(help|how-it-works)\/?$/.test(path)
   const home = !team && !help
   const { sel, dispatch } = useStore()
   const [mobile, setMobile] = useState(() => window.matchMedia?.(mobileChartQuery)?.matches ?? false)
   const [expanded, setExpanded] = useState(true)
-  const [touring, setTouring] = useState(() => home && tourOnStart && !tourDone())
+  const [touring, setTouring] = useState(() => home && tourOnStart && (fromLanding || !tourDone()))
   const chartExpanded = home && mobile && sel.view === 'chart' && expanded
 
   useEffect(() => {
@@ -233,12 +228,14 @@ const atFront = () => window.location.pathname === '/' && !window.location.searc
  * landing page and first-visit tour (on for the live site, off in tests unless asked for). */
 export default function App({ dataset, horizon, path, landing = !dataset }: { dataset?: Dataset; horizon?: Horizon; path?: string; landing?: boolean }) {
   const [front, setFront] = useState(() => landing && (path ?? window.location.pathname) === '/' && atFront())
+  const [fromLanding, setFromLanding] = useState(false)
   const [visit, setVisit] = useState(0) // remounts the store when coming in from the landing page, so it reads the new URL
   useEffect(() => {
     if (!landing) return
     const pop = () => {
       if (window.location.pathname === '/' && !window.location.search) setEntered(false)
       setFront(atFront())
+      setFromLanding(false)
       setVisit((v) => v + 1)
     }
     window.addEventListener('popstate', pop)
@@ -247,6 +244,7 @@ export default function App({ dataset, horizon, path, landing = !dataset }: { da
   const start = (leagues: string[]) => {
     setEntered(true)
     window.history.pushState(null, '', leagues.length ? `/?leagues=${leagues.map(encodeURIComponent).join(',')}` : '/')
+    setFromLanding(true)
     setVisit((v) => v + 1)
     setFront(false)
     window.scrollTo?.(0, 0)
@@ -273,7 +271,7 @@ export default function App({ dataset, horizon, path, landing = !dataset }: { da
   return (
     <HorizonControl.Provider value={{horizon:selectedHorizon,select:selectHorizon}}>
     <StoreProvider model={model} key={visit}>
-      <Routes path={path ?? window.location.pathname} tourOnStart={landing} />
+      <Routes path={path ?? window.location.pathname} tourOnStart={landing} fromLanding={fromLanding} />
     </StoreProvider>
     </HorizonControl.Provider>
   )

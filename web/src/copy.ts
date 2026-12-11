@@ -141,7 +141,7 @@ export const copy = {
     done: 'Got it',
     count: (n: number, of: number) => `${n} of ${of}`,
     steps: [
-      { target: 'stage', title: 'Every logo is a team', body: 'Further right means a better record last season. Lower down means a worse outlook: those teams are the most doomed.' },
+      { target: 'stage', title: 'Every logo is a team', body: 'A higher Doom Score means a worse outlook, so the most doomed teams sit lowest. Further right means a better record last season.' },
       { target: 'search', title: 'Find your team', body: 'Type a name here, or click any logo, to open that team’s score and what is driving it.' },
       { target: 'stories', title: 'Try a storyline', body: 'One click highlights a group worth a look, like teams winning now but headed for a slide.' },
       { target: 'leagues', title: 'Change leagues anytime', body: 'Your picks are lit up here. Tap a league to add or remove it.' },

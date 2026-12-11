@@ -68,6 +68,19 @@ describe('landing page', () => {
     expect(localStorage.getItem('doom-tour-done')).toBe('1')
   })
 
+  it('runs the tour again whenever you come in from the landing page', () => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top: 10, left: 10, width: 100, height: 40, right: 110, bottom: 50, x: 10, y: 10, toJSON: () => ({}) } as DOMRect)
+    localStorage.setItem('doom-tour-done', '1')
+    vi.useFakeTimers()
+    render(<App dataset={dataset()} path="/" landing />)
+    fireEvent.click(tile('NFL'))
+    fireEvent.click(screen.getByRole('button', { name: /Show me the doom/ }))
+    act(() => { vi.runAllTimers() })
+    vi.useRealTimers()
+    expect(screen.getByRole('dialog', { name: 'Guided tour' })).toBeTruthy()
+    expect(screen.queryByText(/Click on a team and try it out yourself/)).toBeNull()
+  })
+
   it('is skipped when the link already says where to go', () => {
     window.history.replaceState(null, '', '/?leagues=NBA')
     render(<App dataset={dataset()} path="/" landing />)
